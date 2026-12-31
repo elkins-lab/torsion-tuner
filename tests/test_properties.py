@@ -5,6 +5,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
+# Hypothesis needs bounds that are exact in float32 when it fills float32 arrays
+PI_32 = float(np.float32(np.pi))
+
 
 def test_kinematics_roundtrip() -> None:
     """
@@ -21,7 +24,11 @@ def test_kinematics_roundtrip() -> None:
     lengths = jnp.full((n_atoms_to_place,), 1.5)
     angles = jnp.full((n_atoms_to_place,), jnp.deg2rad(110.0))
 
-    @given(dihedrals=arrays(np.float32, (n_atoms_to_place,), elements=st.floats(-np.pi, np.pi)))
+    @given(
+        dihedrals=arrays(
+            np.float32, (n_atoms_to_place,), elements=st.floats(-PI_32, PI_32, width=32)
+        )
+    )
     def check_dihedrals(dihedrals: np.ndarray) -> None:
         coords = chain_nerf(init_coords, lengths, angles, jnp.array(dihedrals))
         # compute_dihedrals returns dihedrals starting from the 4th atom

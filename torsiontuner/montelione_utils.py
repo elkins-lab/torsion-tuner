@@ -11,7 +11,8 @@ _RC_ARRAY = jnp.array([RANDOM_COIL_CA[res] for res in RESIDUE_TYPES])
 def get_residue_rc_shifts(res_indices: jnp.ndarray) -> jnp.ndarray:
     """Map residue indices to their random coil CA shifts."""
     # Use JAX indexing instead of list comprehension
-    return _RC_ARRAY[res_indices]
+    shifts: jnp.ndarray = _RC_ARRAY[res_indices]
+    return shifts
 
 
 def montelione_loss(
