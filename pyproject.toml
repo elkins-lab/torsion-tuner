@@ -125,6 +125,7 @@ dev = [
     "ruff",
     "mypy",
     "pandas",
+    "scipy",       # significance tests over benchmark seeds (VALIDATION_ROADMAP 2.3)
     "pre-commit",
     "synth-nmr",   # reference predictor for Tier 1.1 parity tests
     "biotite",     # required by synth-nmr (also a main dep, listed here for explicitness)
