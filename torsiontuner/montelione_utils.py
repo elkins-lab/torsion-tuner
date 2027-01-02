@@ -1,6 +1,6 @@
-import jax
 import jax.numpy as jnp
 from diff_biophys.nmr.chemical_shifts import RANDOM_COIL_CA, predict_ca_shifts
+from jax.scipy.special import logsumexp
 
 from torsiontuner.data import RESIDUE_TYPES
 
@@ -57,16 +57,20 @@ def ramachandran_penalty(phi: jnp.ndarray, psi: jnp.ndarray) -> jnp.ndarray:
     Returns:
         Scalar penalty (lower = more geometrically regular backbone).
     """
+    # Squared distances to each favored region. These are computed directly
+    # rather than as jnp.sqrt(...) ** 2: the gradient of sqrt is infinite at
+    # zero, which made the penalty's gradient NaN for a residue sitting exactly
+    # on a region center. The values are unchanged.
     # Alpha-helix region: phi ~ -60 deg (-1.05 rad), psi ~ -45 deg (-0.78 rad)
-    alpha_dist = jnp.sqrt((phi + 1.05) ** 2 + (psi + 0.78) ** 2)
+    alpha_dist_sq = (phi + 1.05) ** 2 + (psi + 0.78) ** 2
     # Beta-strand region: phi ~ -120 deg (-2.09 rad), psi ~ +135 deg (+2.35 rad)
-    beta_dist = jnp.sqrt((phi + 2.09) ** 2 + (psi - 2.35) ** 2)
+    beta_dist_sq = (phi + 2.09) ** 2 + (psi - 2.35) ** 2
     # Left-handed alpha-helix: phi ~ +60 deg (+1.05 rad), psi ~ +45 deg (+0.78 rad)
-    l_alpha_dist = jnp.sqrt((phi - 1.05) ** 2 + (psi - 0.78) ** 2)
+    l_alpha_dist_sq = (phi - 1.05) ** 2 + (psi - 0.78) ** 2
 
     # Soft minimum distance to any favored region via log-sum-exp
     sigma = 0.5
-    dist_sq = jnp.stack([alpha_dist, beta_dist, l_alpha_dist], axis=-1) ** 2
-    penalty = -sigma * jax.nn.logsumexp(-dist_sq / sigma, axis=-1)
+    dist_sq = jnp.stack([alpha_dist_sq, beta_dist_sq, l_alpha_dist_sq], axis=-1)
+    penalty = -sigma * logsumexp(-dist_sq / sigma, axis=-1)
 
     return jnp.mean(penalty)

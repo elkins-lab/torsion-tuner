@@ -6,8 +6,8 @@
 Clone the repository and install in editable mode:
 
 ```bash
-git clone https://github.com/elkins/torsion-tuner.git
-cd TorsionTuner
+git clone https://github.com/elkins-lab/torsion-tuner.git
+cd torsion-tuner
 
 # Install core and dev dependencies
 pip install -e .
@@ -35,8 +35,12 @@ synth-pdb --length 20 --conformation alpha --output test_helix.pdb
 Run the multi-objective fine-tuning optimization. This script will load the helix, simulate SAXS/NMR data, and train the GNN to refine the structure.
 
 ```bash
-PYTHONPATH=. python src/train.py
+python -m torsiontuner.train
 ```
 
+`train` reads `test_helix.pdb` from the current directory and writes the refined
+model to `refined_helix.pdb`, so run it from the directory holding the structure
+generated in step 1.
+
 ## 3. Configuration
-The training process can be configured via the `Config` dataclass in `src/train.py`. You can adjust weights for different loss terms, learning rates, and more.
+The training process can be configured via the `Config` dataclass in `torsiontuner/train.py`. You can adjust weights for different loss terms, learning rates, and more.

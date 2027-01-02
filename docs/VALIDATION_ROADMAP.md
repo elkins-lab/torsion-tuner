@@ -13,6 +13,7 @@
 | 2026-05-26 | Fix 2RN7 BMRB accession | `17162f1` | Was BMRB 16110 (Borealin, wrong protein); now BMRB 11017 (TnpE, 91 Cα shifts) |
 | 2026-05-26 | Redesign 2RN7 benchmark | `783f77f` | Changed from CSRMSD-improvement to data-loading + convergence; documents gradient-vanishing limitation |
 | 2026-05-26 | §1.1 Predictor parity (synth-nmr) | `a858e30` | `test_synth_nmr_predictor_parity_2khd/2rn7` — see results below |
+| 2027-01-01 | Fix φ/ψ residue pairing | pending | `dihedrals[2::3]` / `[0::3]` paired φ_i+1 with ψ_i; replaced by `extract_phi_psi` (residues 2..N-1). **Invalidates the §1.1 and 2KHD numbers below — re-run required.** |
 
 ---
 
@@ -37,6 +38,11 @@ Wishart-1995 per-residue random-coil baseline and ±3.1/−1.5 ppm offsets
 - synth-nmr: DSSP hard-assignment via Biotite (Kabsch & Sander 1983)
 
 **Measured results (noise suppressed, deterministic):**
+
+> ⚠️ **Superseded — re-run required.** These figures were measured before the φ/ψ pairing fix
+> (2027-01-01). TorsionTuner's side of the comparison fed the predictor φ of residue *i+1* paired
+> with ψ of residue *i*, while synth-nmr used correctly paired torsions, so the "winner" column and
+> the conclusions drawn from the TT/SN gap below are not supportable until the parity test is re-run.
 
 | Target | BMRB | Res. | TT CSRMSD | SN CSRMSD | P2P RMSD | Winner |
 |---|---|---|---|---|---|---|

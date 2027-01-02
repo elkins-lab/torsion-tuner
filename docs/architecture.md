@@ -15,7 +15,7 @@ To calculate a loss against experimental data, we convert the predicted angles b
 
 ### 3. Multi-Objective Loss Function
 The model optimizes a weighted combination of multiple experimental and structural constraints:
-$$\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + w_{quality}\mathcal{L}_{quality} + w_{reg}\mathcal{L}_{reg}$$
+$$\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + w_{rama}\mathcal{L}_{rama} + w_{reg}\mathcal{L}_{reg}$$
 
 *   **SAXS Loss:** Uses the Debye formula to fit Small-Angle X-ray Scattering profiles.
 *   **NMR Loss:** Fits experimental $C_\alpha$ chemical shifts using a differentiable predictor.
@@ -28,11 +28,11 @@ $$\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + 
 
 The project is structured as a JAX-native pipeline, utilizing **Equinox** for the neural network architecture and **Optax** for optimization.
 
-*   **`src/data.py`**: PDB loading and graph construction using `Biotite`. Handles the conversion of PDB coordinates into graph features (residue types, adjacency, and distances).
-*   **`src/model.py`**: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure.
-*   **`src/kinematics.py`**: The JAX-differentiable bridge between angles and 3D space. Implements the NeRF algorithm.
-*   **`src/montelione_utils.py`**: Implementation of chemical shift losses and Ramachandran geometry regularization.
-*   **`src/train.py`**: The orchestration layer. Defines the training loop, loss functions, and optimization step.
+*   **`torsiontuner/data.py`**: PDB loading and graph construction using `Biotite`. Handles the conversion of PDB coordinates into graph features (residue types, adjacency, and distances).
+*   **`torsiontuner/model.py`**: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure.
+*   **`torsiontuner/kinematics.py`**: The JAX-differentiable bridge between angles and 3D space. Implements the NeRF algorithm.
+*   **`torsiontuner/montelione_utils.py`**: Implementation of chemical shift losses and Ramachandran geometry regularization.
+*   **`torsiontuner/train.py`**: The orchestration layer. Defines the training loop, loss functions, and optimization step.
 
 ---
 

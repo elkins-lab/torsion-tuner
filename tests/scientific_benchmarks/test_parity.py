@@ -46,6 +46,7 @@ from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 from diff_biophys.saxs import debye_saxs
 
 from torsiontuner.data import load_pdb
+from torsiontuner.kinematics import extract_phi_psi
 from torsiontuner.montelione_utils import get_residue_rc_shifts
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -83,13 +84,14 @@ def _torsiontuner_ca(pdb_path: str) -> dict[int, float]:
 
     Uses the phi/psi angles extracted by TorsionTuner's own loader (same as
     training), so results are consistent with the loss function.
-    Returns {residue_id: predicted_CA_ppm} starting from residue 2 (no phi for res 1).
+    Returns {residue_id: predicted_CA_ppm} for residues 2..N-1, the residues
+    for which both phi and psi are defined.
     """
     data = load_pdb(pdb_path)
-    phi = data["dihedrals"][2::3]  # phi[i] → residue i+2
-    psi = data["dihedrals"][0::3]
-    # Skip residue 1: it has no phi defined, so predictions start at residue 2.
-    rc = get_residue_rc_shifts(data["res_indices"][1:])
+    # Matched phi/psi for residues 2..N-1: element j is residue j + 2.
+    # Residue 1 has no phi and residue N no psi, so both are excluded.
+    phi, psi = extract_phi_psi(data["dihedrals"])
+    rc = get_residue_rc_shifts(data["res_indices"][1:-1])
     tt_all = np.array(predict_ca_shifts(phi, psi, rc))
     return {i + 2: float(tt_all[i]) for i in range(len(tt_all))}
 

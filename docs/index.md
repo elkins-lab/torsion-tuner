@@ -25,13 +25,18 @@ TorsionTuner is validated at three levels:
 
 **Current benchmark results:**
 
-| Target | BMRB | Residues | Initial CSRMSD | Final CSRMSD | Δ |
-|--------|------|----------|----------------|--------------|---|
-| 2KHD (α-helical) | 16238 | 17 | 0.430 ppm | 0.287 ppm | −33% |
-| 2RN7 (mixed α/β) | 11017 | 91 | 1.819 ppm | — | see note¹ |
+| Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD | Δ |
+|--------|------|------------------------|----------------|--------------|---|
+| 2KHD (α-helical) | 16238 | 100 (17) | re-measurement pending² | re-measurement pending² | — |
+| 2RN7 (mixed α/β) | 11017 | 108 (91) | re-measurement pending² | — | see note¹ |
 
 > ¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.8 ppm);
 > see the roadmap for details.
+
+> ² The previously published figures (2KHD 0.430 → 0.287 ppm, −33%; 2RN7 initial 1.819 ppm) were
+> computed while φ and ψ were extracted one residue apart, so every torsion pair given to the
+> chemical shift predictor belonged to two different residues. The pairing is fixed
+> (`extract_phi_psi`), and the benchmarks must be re-run before numbers are quoted again.
 
 For the full validation plan, benchmark methodology, and status of each item see
 **[docs/VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md)**.

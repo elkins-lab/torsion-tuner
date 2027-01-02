@@ -1,3 +1,4 @@
+import jax
 import jax.numpy as jnp
 
 from torsiontuner.montelione_utils import (
@@ -39,3 +40,19 @@ def test_ramachandran_penalty() -> None:
 
     # Lower is better in this proxy implementation (penalty)
     assert loss_favorable < loss_unfavorable
+
+
+def test_ramachandran_penalty_gradient_is_finite_at_region_center() -> None:
+    """
+    Regression test: the penalty must stay differentiable on a region center.
+
+    Squaring a jnp.sqrt(...) distance made the gradient NaN exactly at the
+    alpha/beta/left-alpha centers, because the gradient of sqrt is infinite at
+    zero. The penalty is now built from squared distances directly.
+    """
+    grad_fn = jax.grad(lambda angles: ramachandran_penalty(angles[0], angles[1]))
+
+    for center in [(-1.05, -0.78), (-2.09, 2.35), (1.05, 0.78)]:
+        angles = jnp.array([[center[0]], [center[1]]])
+        grads = grad_fn(angles)
+        assert jnp.all(jnp.isfinite(grads)), f"non-finite gradient at {center}: {grads}"
