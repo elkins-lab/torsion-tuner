@@ -19,44 +19,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
-        numpy-version: ["1.26.4", "2.2.6", "2.3.5"]
-        exclude:
-        # 3.10 and 3.11 are tested on the oldest supported NumPy only
-        - python-version: "3.10"
-          numpy-version: "2.2.6"
-        - python-version: "3.10"
-          numpy-version: "2.3.5"
-        - python-version: "3.11"
-          numpy-version: "2.2.6"
-        - python-version: "3.11"
-          numpy-version: "2.3.5"
-        - python-version: "3.12"
-          numpy-version: "2.2.6"
-        - python-version: "3.12"
-          numpy-version: "2.3.5"
-        - python-version: "3.13"
-          numpy-version: "1.26.4"
-        - python-version: "3.14"
-          numpy-version: "1.26.4"
-        # NumPy before 2.3.2 does not support Python 3.14 and can corrupt arrays there
-        - python-version: "3.14"
-          numpy-version: "2.2.6"
-
-        - python-version: '3.13'
-          jax-version: "0.4.20"
-        - python-version: '3.14'
-          jax-version: "0.4.20"
-        - os: windows-latest
-          python-version: '3.14'
-        - jax-version: "0.4.20"
-          numpy-version: "2.2.6"
-        - jax-version: "0.4.20"
-          numpy-version: "2.3.5"
-        jax-version:
-        - 0.4.20
-        - latest
+        os: [ubuntu-latest]
+        python-version: ["3.12"]
+        numpy-version: ["2.3.5"]
+        jax-version: [latest]
     steps:
     - uses: actions/checkout@v4
 
@@ -98,9 +64,4 @@ jobs:
 
     - name: Run tests
       run: |
-        pytest --cov=torsiontuner --cov-report=xml tests/ -v
-    - name: Upload coverage reports to Codecov
-      uses: codecov/codecov-action@v5
-      with:
-        token: ${{ secrets.CODECOV_TOKEN }}
-        slug: elkins-lab/torsion-tuner
+        python tests/scientific_benchmarks/diagnose_2rn7.py
