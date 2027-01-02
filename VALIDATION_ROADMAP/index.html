@@ -652,10 +652,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#23-statistical-significance-testing" class="md-nav__link">
+  <a href="#23-statistical-significance-testing-done" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.3 Statistical Significance Testing
+        2.3 Statistical Significance Testing ✅ Done
       
     </span>
   </a>
@@ -1302,10 +1302,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#23-statistical-significance-testing" class="md-nav__link">
+  <a href="#23-statistical-significance-testing-done" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.3 Statistical Significance Testing
+        2.3 Statistical Significance Testing ✅ Done
       
     </span>
   </a>
@@ -1595,8 +1595,14 @@ peer-reviewable, reproducible structural biology tool.</p>
 <tr>
 <td>2027-01-02</td>
 <td>Bound the torsion deltas; mean aggregation</td>
-<td>pending</td>
+<td><code>0c33054</code> (#20)</td>
 <td>The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; <code>max_delta * tanh</code> with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps <code>tanh</code> out of saturation. Benchmarks run to convergence: 2KHD −48%, and <strong>2RN7 improves for the first time</strong> (1.671 → 1.519 ppm)</td>
+</tr>
+<tr>
+<td>2027-01-02</td>
+<td>Seed averaging (§2.3)</td>
+<td>pending</td>
+<td>Both benchmarks run across five seeds and report mean +/- SD with a one-sided signed-rank and t-test. Both targets improve on 5/5 seeds: 2KHD -47.8% +/- 0.1%, 2RN7 -9.0% +/- 0.2%. 2RN7's improvement is now asserted rather than informational</td>
 </tr>
 </tbody>
 </table>
@@ -1758,12 +1764,55 @@ a curated subset. Report CSRMSD separately for:
 - Secondary structure elements only
 - The full chain (predicted vs. expected using random-coil baseline)</p>
 <hr />
-<h4 id="23-statistical-significance-testing">2.3 Statistical Significance Testing</h4>
-<p><strong>What to do:</strong>
-Run each benchmark 5 times with different random seeds. Report:
-- Mean CSRMSD improvement ± SD across seeds
-- A one-sided Wilcoxon signed-rank test (or t-test) for improvement
-- Whether results are consistent or seed-dependent</p>
+<h4 id="23-statistical-significance-testing-done">2.3 Statistical Significance Testing ✅ Done</h4>
+<p><strong>What was done:</strong>
+Both NESG benchmarks run across a fixed five-seed list (42, 0, 1, 2, 3) and
+summarise the result through <code>tests/scientific_benchmarks/seed_statistics.py</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Improvement (mean ± SD)</th>
+<th>Relative</th>
+<th>Seeds improved</th>
+<th>Signed-rank p</th>
+<th>t-test p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2KHD</td>
+<td>0.2038 ± 0.0003 ppm</td>
+<td>−47.8% ± 0.1%</td>
+<td>5/5</td>
+<td>0.03125</td>
+<td>&lt; 1e-5</td>
+</tr>
+<tr>
+<td>2RN7</td>
+<td>0.1504 ± 0.0035 ppm</td>
+<td>−9.0% ± 0.2%</td>
+<td>5/5</td>
+<td>0.03125</td>
+<td>&lt; 1e-5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consistent or seed-dependent:</strong> consistent. The spread across seeds is two to
+three orders of magnitude below the improvement itself, and every seed improves
+on both targets. Both benchmarks now assert that, rather than asserting the mean.</p>
+<p><strong>A caveat on the p-values.</strong> An exact one-sided signed-rank test over five
+samples cannot report a p below 2⁻⁵ = 0.03125, and reaches it exactly when every
+sample improves. "p &lt; 0.05" and "5/5 seeds improved" are therefore the same
+event here, and the second is the more informative statement — the p-value adds
+nothing at this sample size. The t-test's p &lt; 1e-5 reflects the very small
+seed-to-seed variance rather than a large sample, and should not be read as
+strong evidence on its own. What would genuinely strengthen the claim is more
+<em>targets</em> (§2.1), not more seeds per target.</p>
+<p><strong>Also worth noting:</strong> the seed spread (±0.1% on 2KHD) is smaller than the ~0.5%
+run-to-run spread observed between repeat runs of the same commit before the
+benchmarks were taken to convergence. That earlier spread was a property of
+truncated runs sampling a still-moving loss, not of seed choice.</p>
 <p><strong>Why it matters:</strong>
 A single training run could get lucky. Showing consistent improvement
 across seeds is essential for credibility.</p>
@@ -1886,8 +1935,8 @@ component with explicit references:</p>
 <p>Add <code>docs/benchmarks.md</code> as a living table of results:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>| Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>|--------|------|----------|------|----------------|--------------|---|-------|
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ppm    | −48% | n=1 |
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.519 ppm    | −9%, not asserted | n=1 |
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ± 0.000 ppm | −47.8% ± 0.1%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.521 ± 0.004 ppm | −9.0% ± 0.2%, 5/5 seeds | n=5 |
 </code></pre></div>
 <p>This forces honest tracking of which results are reproducible and
 which remain preliminary (n=1).</p>
@@ -1983,7 +2032,7 @@ easier to follow.</p>
 <td>Multi-seed statistical tests</td>
 <td>3 days</td>
 <td>Required for any publication</td>
-<td>⬜</td>
+<td>✅ Done (§2.3)</td>
 </tr>
 <tr>
 <td>7</td>
