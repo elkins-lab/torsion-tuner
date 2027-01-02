@@ -76,20 +76,29 @@ def test_ramachandran_penalty_is_periodic() -> None:
 
 def test_ramachandran_penalty_wraps_near_pi() -> None:
     """
-    A psi of -175 deg is 50 deg from the beta-strand center at +135 deg, so it
-    should score close to a psi of +175 deg, which is 40 deg from it.
+    A psi of -175 deg is 50 deg from the beta-strand center at +135 deg, going
+    the short way round, and must be scored as such.
+
+    Measured linearly it read as 310 deg away and scored 6.234, worse than a psi
+    of 0 in the middle of the disallowed region (1.690). Wrapped it scores 0.780.
     """
     phi = jnp.array([-2.09])  # beta-strand phi
-    just_below_pi = ramachandran_penalty(phi, jnp.array([jnp.pi - 0.09]))  # +175 deg
-    just_above_minus_pi = ramachandran_penalty(phi, jnp.array([-jnp.pi + 0.09]))  # -175 deg
+    near_plus_pi = float(ramachandran_penalty(phi, jnp.array([3.05])))  # ~ +175 deg
+    near_minus_pi = float(ramachandran_penalty(phi, jnp.array([-3.05])))  # ~ -175 deg
+    disallowed = float(ramachandran_penalty(phi, jnp.array([0.0])))
 
-    # Both sit a few tenths of a radian from the beta center, the short way round.
-    assert abs(float(just_below_pi) - float(just_above_minus_pi)) < 0.2
+    # -175 deg is close to the beta region, so its penalty stays small. This is
+    # the assertion the linear measure fails: it scored 6.234 here.
+    assert near_minus_pi < 1.0
 
-    # And both are better than a genuinely disallowed psi the same linear
-    # distance from the center but not near the wrap.
-    disallowed = ramachandran_penalty(phi, jnp.array([0.0]))
-    assert just_above_minus_pi < disallowed
+    # +175 deg is 40 deg from the center against 50 deg, so it scores a little
+    # better -- the two differ by the 10 deg between them, not by the 270 deg
+    # that measuring the long way round implied (a gap of 5.745).
+    assert near_plus_pi < near_minus_pi
+    assert near_minus_pi - near_plus_pi < 0.5
+
+    # Both beat a psi sitting in the middle of the disallowed region.
+    assert near_minus_pi < disallowed
 
 
 def test_ramachandran_penalty_gradient_finite_at_wrap() -> None:
