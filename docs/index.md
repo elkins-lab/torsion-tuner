@@ -50,12 +50,9 @@ brackets is every Cα shift in the BMRB entry bar those at the two chain
 termini, which have no φ/ψ pair and cannot be scored. Per-target data
 provenance is in `tests/scientific_benchmarks/data/README.md`.
 
-**The separate 2KHD helical-core benchmark**, which `test_2khd.py` measures and
-which earlier versions of this page reported as the headline result:
-
-| Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD (mean ± SD, n=5) | Δ |
-|--------|------|------------------------|----------------|-------------------------------|---|
-| 2KHD, residues 4–20 | 16238 | 100 (17) | 0.427 ppm | 0.223 ± 0.000 ppm | −47.8% ± 0.1%⁴ |
+`test_2khd.py` now scores the same full assignment (1.354 → 1.320 ppm, −2.5%,
+5/5 seeds; it uses a slightly different optimizer setting from the nine-target
+run, hence −2.5% rather than −2.8%).⁴
 
 > ¹ 2RN7's −9.0% is the largest of the nine, and it is close to the ceiling rather than a
 > weak result: its CSRMSD is bounded below by the residue-agnostic CS predictor floor, and
@@ -69,13 +66,13 @@ which earlier versions of this page reported as the headline result:
 > **7175** (B. subtilis YorP). 2HEQ is the one target of the nine missing from BMRB's
 > own matched PDB/BMRB id mapping, which is how the error went unnoticed.
 
-> ⁴ **−47.8% and −2.8% are the same protein and the same refinement**, measured against
-> different data. The −47.8% figure uses 17 of the 97 Cα shifts in BMRB 16238, covering
-> residues 4–20 — a well-ordered helical core, which flatters the result. The other 80
-> shifts were always in the deposition and are now used. On the whole protein 2KHD
-> improves by 2.8%, in line with the other eight targets. The subset figure is kept
-> because it is what `test_2khd.py` has always measured and what earlier releases
-> published, not because it is the better measure of the method. See VALIDATION_ROADMAP §2.2.
+> ⁴ **Earlier releases reported 2KHD as 0.427 → 0.223 ppm, −47.8%.** That figure scored
+> 17 of the 97 Cα shifts in BMRB 16238, covering residues 4–20 — a well-ordered helical
+> core. The other 80 shifts were always in the deposition. Scoring all of them, the same
+> model and refinement give −2.5%, in line with the other eight targets; the subset was
+> flattering the number by an order of magnitude. It is retired rather than reported
+> alongside, because there is no question the subset answers better. See
+> VALIDATION_ROADMAP §2.2.
 
 > ² Averaged over five seeds (42, 0, 1, 2, 3 — see `tests/scientific_benchmarks/seed_statistics.py`),
 > 200 steps for 2KHD's subset benchmark and 300 for the nine-target run, each

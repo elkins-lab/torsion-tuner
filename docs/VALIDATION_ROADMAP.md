@@ -19,6 +19,8 @@
 | 2027-01-02 | Bound the torsion deltas; mean aggregation | `0c33054` (#20) | The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; `max_delta * tanh` with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps `tanh` out of saturation. Benchmarks run to convergence: 2KHD −48%, and **2RN7 improves for the first time** (1.671 → 1.519 ppm) |
 | 2027-01-02 | Seed averaging (§2.3) | pending | Both benchmarks run across five seeds and report mean +/- SD with a one-sided signed-rank and t-test. Both targets improve on 5/5 seeds: 2KHD -47.8% +/- 0.1%, 2RN7 -9.0% +/- 0.2%. 2RN7's improvement is now asserted rather than informational |
 | 2027-01-02 | Omega angle integrity (§1.3) | pending | Refinement is now verified never to move a peptide bond: both benchmarks assert omega is bit-for-bit unchanged on every seed, and `train()` raises if one moves. The +/-15 deg planarity assertion the section specified cannot pass on the bundled inputs -- 2KHD has 16 of 99 bonds beyond it, all in pLDDT < 70 regions -- so planarity is measured and reported instead, and documented in limitations.md |
+| 2027-01-02 | All nine blind targets (§2.1) | `b3e991a` (#24) | Added 2HEQ, 2KBN, 2KIW, 2KJR, 2KOB, 2KZV, 2MA6. One protocol over all nine, nothing tuned per target: **9/9 improve on 5/5 seeds**, mean −4.4% ± 2.3%. The section's own target list was wrong (five of seven names not in the set) and Li et al. Table 1 prints the wrong BMRB accession for 2HEQ (7155 is a 14-residue peptide; 7175 is the protein). Data provenance, previously unrecorded, is now a committed `fetch_targets.py` that reproduces both original targets atom-for-atom at 0.0000 Å |
+| 2027-01-02 | Whole-protein CSRMSD (§2.2) | pending | `test_2khd.py` scored 17 of the 97 Cα shifts in BMRB 16238 (residues 4–20, a well-ordered helical core) and reported −47.8%. On the full assignment the same model and refinement give **−2.5%**, so the subset was flattering the headline by an order of magnitude; the figure is retired. It also reverses §1.1's 2KHD parity conclusion: TorsionTuner beat synth-nmr by 0.33 ppm on the core and loses to it by 0.46 ppm on the protein |
 
 ---
 
@@ -49,20 +51,28 @@ are given below for comparison.
 
 | Target | BMRB | Res. | TT CSRMSD | SN CSRMSD | P2P RMSD | Winner |
 |---|---|---|---|---|---|---|
-| 2KHD | 16238 | 17 | **0.427 ppm** | 0.760 ppm | 0.439 ppm | TT |
+| 2KHD | 16238 | 96 | 1.354 ppm | **0.894 ppm** | 1.129 ppm | SN |
 | 2RN7 | 11017 | 91 | **1.671 ppm** | 1.868 ppm | 1.504 ppm | TT |
 
-Pre-fix, when TorsionTuner paired φ of residue *i+1* with ψ of residue *i* while synth-nmr used
-correctly paired torsions: 2KHD TT 0.430 ppm / P2P 0.540 ppm, 2RN7 TT 1.819 ppm / P2P 1.100 ppm.
-The conclusion is unchanged in direction — TT still edges out synth-nmr on both targets — but the
-margin on 2RN7 widened (−0.20 ppm) and the predictor-to-predictor RMSD moved in opposite
-directions on the two targets (2KHD 0.54 → 0.44 ppm, 2RN7 1.10 → 1.50 ppm).
+**2KHD's row reversed when it stopped being a subset.** It scored 17 shifts over
+residues 4–20 until §2.2 was closed, and on that helical core TorsionTuner won:
+TT 0.427 ppm vs SN 0.760 ppm. Over the whole protein synth-nmr is the more
+accurate of the two by 0.46 ppm, and the predictor-to-predictor RMSD nearly
+triples, 0.44 → 1.13 ppm. Nothing about either predictor changed; the earlier
+figure described a well-ordered helix, which is the case a soft Gaussian handles
+best and a DSSP hard assignment handles worst.
+
+Pre-fix figures, when TorsionTuner paired φ of residue *i+1* with ψ of residue
+*i* while synth-nmr used correctly paired torsions: 2KHD TT 0.430 ppm / P2P
+0.540 ppm (on the 17-shift subset), 2RN7 TT 1.819 ppm / P2P 1.100 ppm.
 
 **Key findings:**
-- TorsionTuner's Gaussian soft-assignment is slightly *more* accurate than
-  synth-nmr's DSSP hard-assignment on both targets. The soft Gaussian
-  interpolates correctly at helix/coil boundaries where DSSP makes binary
-  errors, losing the +3.1 ppm offset.
+- **The soft-assignment advantage does not survive the whole protein.** On 2RN7
+  (mixed α/β, always whole-protein) TorsionTuner edges out synth-nmr by 0.20 ppm,
+  but on 2KHD over all 96 scoreable residues it loses by 0.46 ppm. The earlier
+  claim that the Gaussian is "slightly more accurate on both targets" was a
+  property of the helical subset, not of the predictor. Which wins depends on
+  the residue mix, so neither should be described as the more accurate.
 - The 1.50 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
   SS-assignment disagreement at helix/coil boundaries — the dominant source
   of empirical predictor error for mixed-SS proteins.
@@ -234,29 +244,36 @@ which is what licenses trusting it for the seven new targets.
 
 ---
 
-#### 2.2 Whole-Protein CSRMSD (Not Just Subset) — partly done
+#### 2.2 Whole-Protein CSRMSD (Not Just Subset) ✅ Done
 
-**Done:** `test_nine_targets.py` uses the full BMRB Cα assignment for every
-target, all nine of them, excluding only the two chain termini, which have no
-φ/ψ pair and so cannot be scored at all.
+**Status:** every benchmark scores the full BMRB Cα assignment for its target.
+`shifts.csv` is the complete assignment for all nine, and the only residues
+excluded are the two chain termini, which have no φ/ψ pair and so cannot be
+scored at all.
 
-**Still outstanding:** `test_2khd.py` continues to measure 17 of the 97 Cα
-shifts in BMRB 16238, covering residues 4–20. (The earlier note here said
-"17/108 residues"; 2KHD is 100 residues, and the 17 is a count of shifts, not
-of residues with data — 96 residues have usable shifts.)
+**What this changed.** `test_2khd.py` scored 17 of the 97 Cα shifts in BMRB
+16238, covering residues 4–20 — a well-ordered helical core. (The earlier note
+here said "17/108 residues"; 2KHD is 100 residues, and 17 was a count of
+shifts, not of residues with data.) Restricting to that core changed the
+headline by an order of magnitude:
 
-**Why it matters more than it looks.** That subset is a well-ordered helical
-core, and restricting to it changes the headline number by an order of
-magnitude: 2KHD improves **47.8% on residues 4–20 and 2.8% on the whole
-protein**, same model, same refinement, same seeds. The subset figure is the
-one earlier releases published. It is kept and labelled rather than retracted,
-but it should not be read as the method's performance.
+| | shifts scored | initial | final (n=5) | Δ |
+|---|---|---|---|---|
+| residues 4–20 (retired) | 17 | 0.427 ppm | 0.223 ± 0.000 ppm | −47.8% |
+| whole protein | 96 | 1.354 ppm | 1.320 ± 0.003 ppm | −2.5% |
 
-**What to do:**
-- Decide whether `test_2khd.py` should move to the full assignment, which would
-  retire the −47.8% figure.
-- Report CSRMSD separately for secondary-structure elements and for the full
-  chain against the random-coil baseline, which remains undone for all nine.
+Same model, same refinement, same seeds. The −47.8% figure is retired rather
+than reported alongside: there is no question the subset answers better than
+the whole protein.
+
+**It also reversed a parity conclusion.** `test_parity.py` reads the same file,
+so §1.1's 2KHD comparison is now whole-protein too — and TorsionTuner goes from
+beating synth-nmr by 0.33 ppm on the core to losing to it by 0.46 ppm on the
+protein. See §1.1.
+
+**Still outstanding:** CSRMSD reported separately for secondary-structure
+elements and for the full chain against the random-coil baseline. That is
+undone for all nine targets.
 
 ---
 

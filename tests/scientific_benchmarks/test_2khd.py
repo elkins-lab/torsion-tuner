@@ -27,7 +27,7 @@ from .seed_statistics import BENCHMARK_SEEDS, summarize_improvements
 
 def test_2khd_benchmark() -> None:
     """
-    Scientific Benchmark: 2KHD (NESG VC_A0919).
+    Scientific Benchmark: 2KHD (NESG VcR52).
     Verify that refinement reduces CSRMSD against experimental BMRB 16238 data.
 
     Run across `BENCHMARK_SEEDS` rather than a single seed (VALIDATION_ROADMAP
@@ -35,6 +35,14 @@ def test_2khd_benchmark() -> None:
     draw from a distribution; the assertion below is that *every* seed improves,
     which at five seeds is the same event as the exact one-sided signed-rank
     test reaching its 0.03125 floor, and is easier to read.
+
+    This uses the **full** BMRB 16238 Ca assignment (VALIDATION_ROADMAP section
+    2.2). It previously used 17 of those 97 shifts, covering residues 4-20 -- a
+    well-ordered helical core -- and reported a 47.8% reduction. That subset
+    flattered the result by an order of magnitude: on the whole protein the same
+    model, refinement and seeds give about 3%, in line with the other eight
+    blind targets. The 47.8% figure is retired rather than reported alongside,
+    because there is no question the subset answers better.
     """
     data_dir = os.path.join(os.path.dirname(__file__), "data", "2khd")
     shift_data = pd.read_csv(os.path.join(data_dir, "shifts.csv"))
@@ -45,29 +53,44 @@ def test_2khd_benchmark() -> None:
     node_features, adj, edge_features = get_graph_features(data)
     res_indices = data["res_indices"]
 
-    # 2. Align Experimental Data (BMRB residues 4-20)
+    # 2. Align Experimental Data (the full BMRB 16238 assignment)
     # Residue numbers are resolved against the residues actually loaded, rather
     # than by arithmetic on the residue number.
     target_res_ids = shift_data["residue"].to_numpy()
-    target_shifts = jnp.array(shift_data["shift"].values)
+    target_shifts_all = jnp.array(shift_data["shift"].values)
     rc_shifts_full = get_residue_rc_shifts(res_indices)
 
     positions, valid = map_res_ids_to_phi_psi(data["res_ids"], target_res_ids)
-    assert valid.all(), (
-        f"{int((~valid).sum())} of {len(target_res_ids)} BMRB residues are missing from the "
-        f"model or lack a phi/psi pair"
+
+    # A shift at either chain terminus cannot be scored: the first residue has no
+    # phi and the last has no psi, so there is no torsion pair to predict from.
+    # Nothing else may drop -- a shift that fails to resolve anywhere else means
+    # the model and the shift file disagree about the numbering.
+    res_id_array = np.asarray(data["res_ids"], dtype=int)
+    termini = {int(res_id_array.min()), int(res_id_array.max())}
+    unusable = {int(r) for r in np.asarray(target_res_ids)[~np.asarray(valid)]}
+    assert unusable <= termini, (
+        f"shifts for residues {sorted(unusable - termini)} do not resolve against the "
+        f"model, and they are not chain termini"
     )
+    print(
+        f"Using {int(np.asarray(valid).sum())} of {len(target_res_ids)} BMRB 16238 Ca "
+        f"shifts ({len(unusable)} at a chain terminus, unscoreable)"
+    )
+
+    positions = np.asarray(positions)[np.asarray(valid)]
+    target_shifts = target_shifts_all[np.asarray(valid)]
     rc_subset = rc_shifts_full[positions + 1]
 
-    # Helper to calculate CSRMSD on the residues with experimental data
-    def get_subset_cs_rmsd(phi: Any, psi: Any) -> Any:
+    # Helper to calculate CSRMSD on the residues with scoreable experimental data
+    def cs_rmsd(phi: Any, psi: Any) -> Any:
         pred_shifts = predict_ca_shifts(phi[positions], psi[positions], rc_subset)
         return jnp.sqrt(jnp.mean((pred_shifts - target_shifts) ** 2))
 
     # Initial State
     phi_init, psi_init = extract_phi_psi(data["dihedrals"])
-    initial_cs_rmsd = get_subset_cs_rmsd(phi_init, psi_init)
-    print(f"Initial CSRMSD (4-20): {initial_cs_rmsd:.4f} ppm")
+    initial_cs_rmsd = cs_rmsd(phi_init, psi_init)
+    print(f"Initial CSRMSD (whole protein): {initial_cs_rmsd:.4f} ppm")
 
     # 3. Initialize the optimizer. The model itself is built per seed below; the
     # loss and step functions are defined once so that JAX compiles them once
@@ -103,22 +126,24 @@ def test_2khd_benchmark() -> None:
         model = eqx.apply_updates(model, updates)
         return model, opt_state, loss
 
-    # 200 steps, not 51: averaging messages over neighbours rather than summing
-    # them makes each step smaller, and at step 51 the loss is still falling by
-    # ~1e-3 per step. By step 200 it moves by ~6e-5 and the last 20 steps span
-    # 4e-4, so the figure below is a converged one rather than a truncated run.
-    def run_seed(seed: int, trace: bool = False) -> tuple[float, Any]:
+    # 200 steps. The step count was chosen for the 17-shift subset this benchmark
+    # used to score; it is kept, and convergence on the full assignment is now
+    # asserted below rather than taken on trust from that earlier calibration.
+    def run_seed(seed: int, trace: bool = False) -> tuple[float, Any, float]:
         """Refine from a freshly initialised model.
 
-        Returns the final CSRMSD and the refined peptide-bond dihedrals.
+        Returns the final CSRMSD, the refined peptide-bond dihedrals, and the
+        mean absolute step-to-step loss change over the last 20 steps.
         """
         model = FineTunerGNN(
             node_dim=20, hidden_dim=64, out_dim=2, n_layers=3, key=jr.PRNGKey(seed)
         )
         opt_state = optimizer.init(eqx.filter(model, eqx.is_array))
 
+        losses: list[float] = []
         for step in range(200):
             model, opt_state, loss = make_step(model, opt_state)
+            losses.append(float(loss))
             if trace and step % 20 == 0:
                 print(f"    step {step:3d}, loss {loss:.4f}")
 
@@ -131,22 +156,29 @@ def test_2khd_benchmark() -> None:
             final_deltas,
         )
         final_phi, final_psi = extract_phi_psi(final_dihedrals)
-        return float(get_subset_cs_rmsd(final_phi, final_psi)), extract_omega(final_dihedrals)
+        tail = np.asarray(losses[-20:], dtype=float)
+        return (
+            float(cs_rmsd(final_phi, final_psi)),
+            extract_omega(final_dihedrals),
+            float(np.abs(np.diff(tail)).mean()),
+        )
 
     # 5. Run every seed and summarise
     print(f"Running refinement over {len(BENCHMARK_SEEDS)} seeds...")
     finals = []
     refined_omega = []
+    tail_motions: list[float] = []
     for index, seed in enumerate(BENCHMARK_SEEDS):
         # Trace the loss for the first seed only: five traces of 200 steps would
         # bury the summary that follows.
-        final, omega = run_seed(seed, trace=index == 0)
+        final, omega, tail_motion = run_seed(seed, trace=index == 0)
         finals.append(final)
         refined_omega.append(omega)
+        tail_motions.append(tail_motion)
         print(f"  seed {seed:3d}: final CSRMSD {final:.4f} ppm")
 
     summary = summarize_improvements(float(initial_cs_rmsd), finals)
-    print(summary.report("2KHD CSRMSD (residues 4-20)"))
+    print(summary.report("2KHD CSRMSD (full BMRB 16238 assignment)"))
 
     # Success criterion: refinement improves the fit to experimental data on
     # every seed, not merely on average. A mean improvement can hide a seed that
@@ -158,10 +190,20 @@ def test_2khd_benchmark() -> None:
         f"{', '.join(f'{f:.4f}' for f in summary.finals)}"
     )
 
-    # The improvement is large (around 48%), so a 20% bar leaves room for
-    # seed-to-seed variation without letting a collapse pass unnoticed.
-    assert summary.mean_relative > 0.20, (
-        f"Mean CSRMSD reduction {100 * summary.mean_relative:.1f}% is below the expected 20%"
+    # On the full assignment the reduction is a few percent, not the ~48% the
+    # 17-residue subset showed. The bar is set at 1%: low enough not to fail on
+    # seed-to-seed variation of ~0.1%, high enough that a collapse to no effect
+    # does not pass. It is deliberately not set just under the measured value --
+    # a bar fitted to the observation tests nothing.
+    assert summary.mean_relative > 0.01, (
+        f"Mean CSRMSD reduction {100 * summary.mean_relative:.2f}% is below the expected 1%"
+    )
+
+    # And the figures are converged, not truncated: without this a run that
+    # simply ran out of steps could be recorded as a small improvement.
+    assert max(tail_motions) < 0.01 * summary.baseline, (
+        f"loss still moving by {max(tail_motions):.4g} per step over the last 20 steps "
+        f"(baseline {summary.baseline:.4f} ppm); 200 steps is not enough"
     )
 
     # And it is not dominated by which seed was drawn: the spread across seeds

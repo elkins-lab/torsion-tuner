@@ -77,15 +77,17 @@ the version bump is metadata only and no figure changes because of it.
 ### Verified against the original two targets
 
 `2khd/` and `2rn7/` predate this script and were produced by a process that was
-never recorded. They are kept exactly as they were rather than regenerated. The
-script's output for them was checked atom-for-atom against the committed files:
-all 769 atoms of 2KHD and all 889 of 2RN7 are present with a maximum coordinate
-deviation of **0.0000 Å**, and every shift value is identical. That agreement is
-what licenses trusting the script for the seven new targets.
+never recorded. Their `starting_model.pdb` files are kept exactly as they were
+rather than regenerated. The script's output for them was checked atom-for-atom
+against those committed files: all 769 atoms of 2KHD and all 889 of 2RN7 are
+present with a maximum coordinate deviation of **0.0000 Å**, and every shift
+value agreed. That agreement is what licenses trusting the script for the seven
+new targets.
 
-One difference is real and deliberate: **`2khd/shifts.csv` holds 17 of the 97
-Cα shifts** in BMRB 16238, covering residues 4–20. The subset is not a property
-of the deposition — the other 80 shifts exist and this script extracts them. It
-is a choice made when that benchmark was written, and the reason
-`test_2khd.py`'s headline figure is not comparable with the nine-target table,
-which uses every shift for every target. See VALIDATION_ROADMAP §2.2.
+`2khd/shifts.csv` is the one file that changed. It held 17 of the 97 Cα shifts
+in BMRB 16238, covering residues 4–20 — a well-ordered helical core. The subset
+was never a property of the deposition; the other 80 shifts were always there,
+and this script extracts them. It is now the full assignment, like every other
+target, which is what closed VALIDATION_ROADMAP §2.2. That change took 2KHD's
+benchmark figure from −47.8% to −2.5% and reversed §1.1's parity conclusion for
+this target, so it is worth knowing which of the two a quoted 2KHD number is.
