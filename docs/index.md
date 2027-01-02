@@ -25,23 +25,25 @@ TorsionTuner is validated at three levels:
 
 **Current benchmark results²:**
 
-| Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD | Δ |
-|--------|------|------------------------|----------------|--------------|---|
-| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.223 ppm | −48% |
-| 2RN7 (mixed α/β) | 11017 | 108 (91) | 1.671 ppm | 1.519 ppm | −9%¹ |
+| Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD (mean ± SD, n=5) | Δ |
+|--------|------|------------------------|----------------|-------------------------------|---|
+| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.223 ± 0.000 ppm | −47.8% ± 0.1% |
+| 2RN7 (mixed α/β) | 11017 | 108 (91) | 1.671 ppm | 1.521 ± 0.004 ppm | −9.0% ± 0.2%¹ |
 
-> ¹ 2RN7 now improves, but only modestly: its CSRMSD is bounded below by the residue-agnostic
-> CS predictor floor (~1.5 ppm on this target — see the predictor-to-predictor figure in the
-> roadmap), so there is little headroom left to recover. The improvement is printed for
-> information and is not asserted at a single seed.
+> ¹ 2RN7 improves, but only modestly: its CSRMSD is bounded below by the residue-agnostic
+> CS predictor floor. The refined figure sits about 0.02 ppm above the predictor-to-predictor
+> RMSD of 1.504 ppm, so nearly all of the residual is predictor error rather than structural
+> error, and a residue-specific predictor is what would move it further.
 
-> ² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5), the Ramachandran
-> periodicity fix (#12), and again after the predicted torsion deltas were bounded and the GNN
-> switched to mean message aggregation; single seed (`PRNGKey(42)`, n=1), 200 steps for 2KHD
-> and 300 for 2RN7, both run to a step-to-step change below 1e-3. Repeat runs of the same
-> commit differ by about 0.001 ppm in the final figure, so the third decimal is not meaningful.
-> Earlier published figures (2KHD 0.430 → 0.287 ppm, −33%, before the pairing fix; 0.248 ppm
-> before the deltas were bounded; 2RN7 2.404 ppm, i.e. worse than its baseline) are superseded.
+> ² Averaged over five seeds (42, 0, 1, 2, 3 — see `tests/scientific_benchmarks/seed_statistics.py`),
+> 200 steps for 2KHD and 300 for 2RN7, both run to a step-to-step change below 1e-3. **Both
+> targets improve on every seed**, which at n=5 is the strongest result an exact one-sided
+> signed-rank test can give (p = 0.03125, its floor); the one-sided t-test gives p < 1e-5 for
+> both. The spread across seeds is smaller than the ~0.5% run-to-run spread seen before these
+> runs were taken to convergence, which is what a converged optimum should look like.
+> Measured 2027-01-02 on Python 3.12 / NumPy 2.3.5 / JAX 0.12.2. Earlier published figures
+> (2KHD 0.430 → 0.287 ppm, −33%, before the φ/ψ pairing fix; 0.248 ppm before the torsion
+> deltas were bounded; 2RN7 2.404 ppm, i.e. worse than its baseline) are superseded.
 
 For the full validation plan, benchmark methodology, and status of each item see
 **[docs/VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md)**.

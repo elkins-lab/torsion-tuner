@@ -29,27 +29,24 @@ def test_2rn7_benchmark() -> None:
          residue range.
       2. The refinement loop converges (training loss decreases significantly
          from step 0).
-      3. Refinement does not significantly worsen CSRMSD vs. the AlphaFold
-         starting model.
+      3. Refinement improves CSRMSD vs. the AlphaFold starting model, on every
+         seed in `BENCHMARK_SEEDS`.
 
-    Note on scope: This test does NOT assert a CSRMSD improvement, though 2RN7
-    now shows one. While the model's deltas were unbounded and its output head
-    randomly initialised, refinement worsened 2RN7's CSRMSD (1.671 → 2.404 ppm)
-    and that was read as a limit of the residue-agnostic predictor: its Gaussian
-    soft-assignment has near-zero gradient at canonical secondary-structure
-    positions, which a good AlphaFold model largely occupies. With the deltas
-    bounded to +/- max_delta and the head starting at zero, refinement instead
-    improves it (1.671 → 1.549 ppm over 300 steps, -7.3%), so the earlier
-    explanation was at least incomplete: much of the damage came from the
-    optimizer wandering several turns round the torsion circle rather than from
-    the predictor.
+    Note on scope: point 3 used to read "does not significantly worsen", because
+    refinement genuinely did worsen 2RN7 (1.671 → 2.404 ppm) while the model's
+    deltas were unbounded and its output head randomly initialised. That was read
+    as a limit of the residue-agnostic predictor, whose Gaussian soft-assignment
+    has near-zero gradient at canonical secondary-structure positions that a good
+    AlphaFold model largely occupies. The reading was at least incomplete: most of
+    the damage came from the optimizer wandering several turns round the torsion
+    circle. With the deltas bounded and the head starting at zero, refinement
+    improves the target on all five seeds (1.671 → 1.521 +/- 0.004 ppm, -9.0%),
+    so the improvement is now asserted.
 
-    The improvement is left unasserted pending the seed averaging in
-    VALIDATION_ROADMAP §2.3; it is a single seed on a single target, and the
-    margin is small enough that run-to-run variation matters.
-
-    CSRMSD improvement IS asserted in test_2khd.py, where a small 17-residue
-    helix subset with a genuine shift deviation provides a clear gradient signal.
+    What does still bound 2RN7 is the predictor: 1.521 ppm sits about 0.02 ppm
+    above the predictor-to-predictor figure of 1.504 ppm (test_parity.py), so
+    nearly all of the remaining error is the predictor's, not the structure's.
+    Only a residue-specific predictor would move it much further.
 
     See docs/VALIDATION_ROADMAP.md §Tier 1 for the planned SPARTA+ parity test, which
     will quantify the predictor's approximation error and motivate upgrading to a

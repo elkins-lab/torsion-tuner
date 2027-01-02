@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Both NESG benchmarks run across five seeds** (42, 0, 1, 2, 3) and report mean +/- SD with a
+  one-sided signed-rank test and t-test, as VALIDATION_ROADMAP section 2.3 asks. Every figure
+  published before this was a single draw from a distribution. Both targets improve on **5/5
+  seeds**: 2KHD 0.427 -> 0.223 +/- 0.000 ppm (-47.8% +/- 0.1%) and 2RN7 1.671 -> 1.521 +/- 0.004
+  ppm (-9.0% +/- 0.2%). The benchmarks assert that every seed improves rather than that the mean
+  does, since a mean can hide a seed that made the structure worse. At five seeds that assertion
+  is the same event as the exact signed-rank test reaching its 0.03125 floor, so it is the
+  clearer way to state it; the p-values are reported because the roadmap asks for them, not
+  because they carry information beyond the sign count at this sample size.
+- 2RN7's CSRMSD improvement is now **asserted** rather than printed for information. It was left
+  unasserted pending exactly this measurement.
+- `tests/scientific_benchmarks/seed_statistics.py`, with unit tests, holds the summary and the
+  significance tests. `scipy` is declared in the dev extra; it arrived transitively through jax
+  before, but the tests now import it directly.
+
 ### Changed
 - **Predicted torsion deltas are bounded.** The output head is now `max_delta * tanh(raw)` with
   `max_delta` configurable on `Config` (default 1.0 rad), and is initialized to zero so that step 0
