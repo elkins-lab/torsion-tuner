@@ -29,17 +29,24 @@ def test_2rn7_benchmark() -> None:
       3. Refinement does not significantly worsen CSRMSD vs. the AlphaFold
          starting model.
 
-    Note on scope: This test does NOT assert a CSRMSD improvement.
-    The simplified Cα shift predictor uses residue-agnostic Gaussian soft-assignment,
-    which has near-zero gradient at canonical secondary-structure positions.
-    A high-quality AlphaFold model for 2RN7 already places most phi/psi angles at
-    those canonical positions, so both the CS loss and the Ramachandran penalty share
-    the same minimum — leaving no actionable gradient. CSRMSD improvement against
-    the unperturbed AlphaFold model is therefore not achievable with this predictor
-    design, and asserting it would be scientifically dishonest.
+    Note on scope: This test does NOT assert a CSRMSD improvement, though 2RN7
+    now shows one. While the model's deltas were unbounded and its output head
+    randomly initialised, refinement worsened 2RN7's CSRMSD (1.671 → 2.404 ppm)
+    and that was read as a limit of the residue-agnostic predictor: its Gaussian
+    soft-assignment has near-zero gradient at canonical secondary-structure
+    positions, which a good AlphaFold model largely occupies. With the deltas
+    bounded to +/- max_delta and the head starting at zero, refinement instead
+    improves it (1.671 → 1.549 ppm over 300 steps, -7.3%), so the earlier
+    explanation was at least incomplete: much of the damage came from the
+    optimizer wandering several turns round the torsion circle rather than from
+    the predictor.
 
-    CSRMSD improvement IS demonstrated in test_2khd.py, where a small 17-residue
-    helix subset with a genuine shift deviation provides a non-trivial gradient signal.
+    The improvement is left unasserted pending the seed averaging in
+    VALIDATION_ROADMAP §2.3; it is a single seed on a single target, and the
+    margin is small enough that run-to-run variation matters.
+
+    CSRMSD improvement IS asserted in test_2khd.py, where a small 17-residue
+    helix subset with a genuine shift deviation provides a clear gradient signal.
 
     See docs/VALIDATION_ROADMAP.md §Tier 1 for the planned SPARTA+ parity test, which
     will quantify the predictor's approximation error and motivate upgrading to a
@@ -152,29 +159,34 @@ def test_2rn7_benchmark() -> None:
         f"(best {best_loss:.4f}, mean of last 10 steps {tail_loss:.4f})"
     )
 
-    # Convergence criterion: the training loss must fall by at least 80% from
-    # step 0 at its best, and stay down.
+    # Convergence criterion: the loss must improve on the starting structure and
+    # stay improved, without oscillating.
     #
-    # Measured at the best step rather than at step 100 on purpose. The loss is
-    # not monotone near the end of the run -- it oscillates by a factor of two
-    # between neighbouring steps -- so asserting on whichever value step 100
-    # happens to land on tests the phase of that oscillation, not convergence.
+    # The bar used to be "at least an 80% reduction from step 0", which made
+    # sense only while the model's output head was randomly initialised: step 0
+    # then described a randomly mangled structure (loss ~63 here, and ~1177
+    # before the Ramachandran periodicity fix), so most of that 80% was the
+    # optimizer undoing its own initialisation rather than refining anything.
+    # The head now starts at zero, so step 0 is the AlphaFold model itself
+    # (loss ~2.8) and every reduction from it is real refinement. A 5% bar on a
+    # meaningful baseline says more than 80% on an arbitrary one.
     #
-    # The 80% figure was originally calibrated against a step-0 loss of ~1177,
-    # which was inflated by a bug in ramachandran_penalty: distances to the
-    # favored regions were measured linearly rather than round the circle, so
-    # every beta-strand residue near psi = +/-180 deg carried roughly eight
-    # times the penalty it deserved. With that fixed the step-0 loss is ~63 and
-    # the final loss is unchanged, so the same 80% now has to come out of a far
-    # smaller starting value; the tail check is what keeps the bar honest.
+    # The tail checks guard the behaviour that prompted this: with unbounded
+    # deltas the loss swung by a factor of two between neighbouring steps, so
+    # asserting on the final step tested the phase of that oscillation.
+    tail_range = max(losses[-20:]) - min(losses[-20:])
     assert initial_loss is not None
-    assert best_loss < initial_loss * 0.20, (
-        f"Optimizer failed to converge: loss {initial_loss:.4f} → best {best_loss:.4f} "
-        f"(expected at least 80% reduction at some step)"
+    assert best_loss < initial_loss * 0.95, (
+        f"Refinement did not improve on the starting structure: loss "
+        f"{initial_loss:.4f} → best {best_loss:.4f} (expected at least 5% better)"
     )
-    assert tail_loss < initial_loss * 0.50, (
-        f"Loss did not stay down: mean of last 10 steps {tail_loss:.4f} "
+    assert tail_loss < initial_loss, (
+        f"Loss did not stay improved: mean of last 10 steps {tail_loss:.4f} "
         f"against an initial {initial_loss:.4f}"
+    )
+    assert tail_range < initial_loss * 0.25, (
+        f"Loss is oscillating: last 20 steps span {tail_range:.4f}, a quarter or more of the "
+        f"initial {initial_loss:.4f}"
     )
 
     # ── 5. Report CSRMSD for reference (not asserted) ────────────────────────
