@@ -167,22 +167,30 @@ def test_extract_omega_matches_biotite() -> None:
     np.testing.assert_allclose(np.asarray(omega), omega_ref[: n_residues - 1], atol=1e-4)
 
 
+# JAX arrays are float32 by default, so an angle that has been through
+# `radians` and back carries roughly 5e-6 degrees of rounding error. These
+# tests are about which planar state is chosen and which way round the circle
+# the distance is measured, so 1e-4 -- the tolerance the phi/psi comparison
+# above uses -- is far tighter than they need.
+_OMEGA_ATOL_DEG = 1e-4
+
+
 def test_omega_deviation_accepts_both_planar_states() -> None:
     """Trans and cis are both planar; +180 and -180 are the same bond."""
     deviations = omega_deviations_deg(_dihedrals_with_omega([180.0, -180.0, 0.0]))
-    np.testing.assert_allclose(deviations, [0.0, 0.0, 0.0], atol=1e-9)
+    np.testing.assert_allclose(deviations, [0.0, 0.0, 0.0], atol=_OMEGA_ATOL_DEG)
 
 
 def test_omega_deviation_measures_the_short_way_round() -> None:
     """+179 and -179 are both one degree from trans, not 359 apart."""
     deviations = omega_deviations_deg(_dihedrals_with_omega([179.0, -179.0]))
-    np.testing.assert_allclose(deviations, [1.0, 1.0], atol=1e-9)
+    np.testing.assert_allclose(deviations, [1.0, 1.0], atol=_OMEGA_ATOL_DEG)
 
 
 def test_omega_deviation_reports_distortion() -> None:
     """A bond twisted to 90 degrees is 90 degrees from either planar state."""
     deviations = omega_deviations_deg(_dihedrals_with_omega([90.0, -90.0, 135.0]))
-    np.testing.assert_allclose(deviations, [90.0, 90.0, 45.0], atol=1e-9)
+    np.testing.assert_allclose(deviations, [90.0, 90.0, 45.0], atol=_OMEGA_ATOL_DEG)
 
 
 def test_find_nonplanar_omega_respects_the_tolerance() -> None:
@@ -192,8 +200,8 @@ def test_find_nonplanar_omega_respects_the_tolerance() -> None:
     # 14 degrees off is inside the tolerance; 20 degrees off is not.
     assert [res for res, _, _ in offenders] == [3]
     _, omega_deg, deviation = offenders[0]
-    assert omega_deg == pytest.approx(160.0)
-    assert deviation == pytest.approx(20.0)
+    assert omega_deg == pytest.approx(160.0, abs=_OMEGA_ATOL_DEG)
+    assert deviation == pytest.approx(20.0, abs=_OMEGA_ATOL_DEG)
 
 
 def test_find_nonplanar_omega_numbers_the_residue_the_bond_leaves() -> None:
@@ -215,7 +223,7 @@ def test_cis_is_accepted_only_before_a_proline() -> None:
     into_alanine = np.array([alanine, alanine, alanine, alanine])
     offenders = find_nonplanar_omega(dihedrals, into_alanine)
     assert [res for res, _, _ in offenders] == [2]
-    assert offenders[0][2] == pytest.approx(180.0)
+    assert offenders[0][2] == pytest.approx(180.0, abs=_OMEGA_ATOL_DEG)
 
     # Without residue types at all, both planar states are accepted: the weaker
     # check, and the documented default.

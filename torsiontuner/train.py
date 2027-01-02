@@ -286,7 +286,7 @@ def train(
             f"so this comes from the starting model: "
             f"{describe_nonplanar_omega(offenders)}."
         )
-    else:
+    elif len(deviations):
         print(
             f"Peptide bonds: all {len(deviations)} planar within "
             f"{OMEGA_TOLERANCE_DEG:.0f} deg (worst {deviations.max():.1f} deg)."
