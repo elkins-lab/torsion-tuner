@@ -23,20 +23,20 @@ TorsionTuner is validated at three levels:
 2. **NESG benchmark** — Cα CSRMSD reduction on NESG targets using authentic BMRB experimental shifts
 3. **External quality** — structural quality tracked via MolProbity, PSVS, and ANSURR (planned)
 
-**Current benchmark results:**
+**Current benchmark results²:**
 
 | Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD | Δ |
 |--------|------|------------------------|----------------|--------------|---|
-| 2KHD (α-helical) | 16238 | 100 (17) | re-measurement pending² | re-measurement pending² | — |
-| 2RN7 (mixed α/β) | 11017 | 108 (91) | re-measurement pending² | — | see note¹ |
+| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.251 ppm | −41% |
+| 2RN7 (mixed α/β) | 11017 | 108 (91) | 1.671 ppm | — | see note¹ |
 
-> ¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.8 ppm);
+> ¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.7 ppm);
 > see the roadmap for details.
 
-> ² The previously published figures (2KHD 0.430 → 0.287 ppm, −33%; 2RN7 initial 1.819 ppm) were
-> computed while φ and ψ were extracted one residue apart, so every torsion pair given to the
-> chemical shift predictor belonged to two different residues. The pairing is fixed
-> (`extract_phi_psi`), and the benchmarks must be re-run before numbers are quoted again.
+> ² Re-measured on 2027-01-02 after the φ/ψ residue-pairing fix (#5), single seed
+> (`PRNGKey(42)`, n=1). The figures published before that fix (2KHD 0.430 → 0.287 ppm, −33%;
+> 2RN7 initial 1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are
+> superseded by the values above.
 
 For the full validation plan, benchmark methodology, and status of each item see
 **[docs/VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md)**.

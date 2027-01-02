@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to `ramachandran_penalty` described two different residues. The new
   `torsiontuner.kinematics.extract_phi_psi` returns matched (φ, ψ) for residues 2..N-1 and is used by
   the training loop, all benchmarks and the tutorial notebook. Verified against Biotite's own
-  backbone dihedral assignment in `test_phi_psi_pairing_matches_biotite`. The published 2KHD and
-  predictor-parity figures were measured with the old pairing and are marked as pending
-  re-measurement.
+  backbone dihedral assignment in `test_phi_psi_pairing_matches_biotite`. The 2KHD and
+  predictor-parity figures have been re-measured on the corrected pairing: 2KHD CSRMSD now falls
+  0.427 → 0.251 ppm (−41%, was −33%) and the 2RN7 predictor floor is 1.671 ppm (was 1.819 ppm).
 - `ramachandran_penalty` no longer produces a NaN gradient for a residue sitting exactly on one of
   the favored region centers: the squared distances are computed directly instead of squaring a
   `jnp.sqrt(...)`, whose gradient is infinite at zero. Penalty values are unchanged.
