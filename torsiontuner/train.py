@@ -14,7 +14,7 @@ from diff_biophys.saxs import debye_saxs
 
 from torsiontuner.data import RESIDUE_TYPES, get_graph_features, load_pdb
 from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
-from torsiontuner.model import FineTunerGNN
+from torsiontuner.model import DEFAULT_MAX_DELTA, FineTunerGNN
 from torsiontuner.montelione_utils import (
     get_residue_rc_shifts,
     montelione_loss,
@@ -39,6 +39,7 @@ class Config:
         w_nmr: Weight for the NMR (chemical shift) loss term.
         w_rama: Weight for the Ramachandran geometry regularization term.
         w_reg: Weight for the regularization loss term.
+        max_delta: Largest torsion adjustment the model may predict, in radians.
     """
 
     learning_rate: float = 5e-4
@@ -52,6 +53,7 @@ class Config:
     saxs_q_min: float = 0.01
     saxs_q_max: float = 0.5
     saxs_q_points: int = 50
+    max_delta: float = DEFAULT_MAX_DELTA
 
 
 def train(
@@ -111,6 +113,7 @@ def train(
         out_dim=2,  # delta_phi, delta_psi
         n_layers=config.n_layers,
         key=model_key,
+        max_delta=config.max_delta,
     )
 
     # 3. Optimizer with gradient clipping
