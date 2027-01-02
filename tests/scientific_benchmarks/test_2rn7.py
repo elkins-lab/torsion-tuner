@@ -4,13 +4,21 @@ from typing import Any
 import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
+import numpy as np
 import optax
 import pandas as pd
 import pytest
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
-from torsiontuner.kinematics import extract_phi_psi, map_res_ids_to_phi_psi, rebuild_backbone
+from torsiontuner.kinematics import (
+    OMEGA_TOLERANCE_DEG,
+    extract_omega,
+    extract_phi_psi,
+    map_res_ids_to_phi_psi,
+    omega_deviations_deg,
+    rebuild_backbone,
+)
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
 
@@ -141,10 +149,11 @@ def test_2rn7_benchmark() -> None:
     # ── 4. Run refinement and check convergence ───────────────────────────────
     # 300 steps, not 101: see the note in test_2khd.py. At step 101 the loss is
     # still falling by ~1e-3 per step; by step 300 it has settled.
-    def run_seed(seed: int, trace: bool = False) -> tuple[list[float], float]:
+    def run_seed(seed: int, trace: bool = False) -> tuple[list[float], float, Any]:
         """Refine from a freshly initialised model.
 
-        Returns the per-step losses and the final CSRMSD.
+        Returns the per-step losses, the final CSRMSD, and the refined
+        peptide-bond dihedrals.
         """
         model = FineTunerGNN(
             node_dim=20, hidden_dim=64, out_dim=2, n_layers=3, key=jr.PRNGKey(seed)
@@ -167,15 +176,21 @@ def test_2rn7_benchmark() -> None:
             final_deltas,
         )
         final_phi, final_psi = extract_phi_psi(final_dihedrals)
-        return losses, float(get_cs_rmsd(final_phi, final_psi))
+        return (
+            losses,
+            float(get_cs_rmsd(final_phi, final_psi)),
+            extract_omega(final_dihedrals),
+        )
 
     print(f"Running refinement over {len(BENCHMARK_SEEDS)} seeds...")
     all_losses = []
     finals = []
+    refined_omega = []
     for index, seed in enumerate(BENCHMARK_SEEDS):
-        losses, final_cs_rmsd = run_seed(seed, trace=index == 0)
+        losses, final_cs_rmsd, omega = run_seed(seed, trace=index == 0)
         all_losses.append(losses)
         finals.append(final_cs_rmsd)
+        refined_omega.append(omega)
         print(
             f"  seed {seed:3d}: loss {losses[0]:.4f} → {losses[-1]:.4f} "
             f"(best {min(losses):.4f}), final CSRMSD {final_cs_rmsd:.4f} ppm"
@@ -235,6 +250,26 @@ def test_2rn7_benchmark() -> None:
         f"{summary.n_seeds - summary.n_improved} of {summary.n_seeds} seeds: "
         f"baseline {summary.baseline:.4f} ppm, finals "
         f"{', '.join(f'{f:.4f}' for f in summary.finals)}"
+    )
+    # ── 6. Omega integrity (VALIDATION_ROADMAP section 1.3) ──────────────────
+    # Refinement must leave every peptide bond exactly where it found it.
+    # `rebuild_backbone` writes the predicted deltas only at the phi and psi
+    # indices; an off-by-one there would distort the bonds invisibly, since no
+    # term in the loss would notice.
+    omega_before = np.asarray(extract_omega(data["dihedrals"]), dtype=float)
+    for seed, omega in zip(BENCHMARK_SEEDS, refined_omega, strict=True):
+        shift_deg = np.degrees(np.abs(np.asarray(omega, dtype=float) - omega_before))
+        assert shift_deg.max() < 1e-6, (
+            f"seed {seed}: refinement moved a peptide bond by up to "
+            f"{shift_deg.max():.4g} deg; omega must not change at all"
+        )
+
+    before_dev = omega_deviations_deg(data["dihedrals"])
+    print(
+        f"Peptide bonds: worst deviation from planar {before_dev.max():.1f} deg in the "
+        f"starting model, {int((before_dev > OMEGA_TOLERANCE_DEG).sum())} of "
+        f"{len(before_dev)} beyond {OMEGA_TOLERANCE_DEG:.0f} deg; unchanged by "
+        f"refinement on all {len(BENCHMARK_SEEDS)} seeds."
     )
     print("Scientific Benchmark 2RN7: PASSED (data loading + convergence verified)")
 

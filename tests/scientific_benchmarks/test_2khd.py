@@ -4,13 +4,21 @@ from typing import Any
 import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
+import numpy as np
 import optax
 import pandas as pd
 import pytest
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
-from torsiontuner.kinematics import extract_phi_psi, map_res_ids_to_phi_psi, rebuild_backbone
+from torsiontuner.kinematics import (
+    OMEGA_TOLERANCE_DEG,
+    extract_omega,
+    extract_phi_psi,
+    map_res_ids_to_phi_psi,
+    omega_deviations_deg,
+    rebuild_backbone,
+)
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
 
@@ -99,8 +107,11 @@ def test_2khd_benchmark() -> None:
     # them makes each step smaller, and at step 51 the loss is still falling by
     # ~1e-3 per step. By step 200 it moves by ~6e-5 and the last 20 steps span
     # 4e-4, so the figure below is a converged one rather than a truncated run.
-    def run_seed(seed: int, trace: bool = False) -> float:
-        """Refine from a freshly initialised model and return the final CSRMSD."""
+    def run_seed(seed: int, trace: bool = False) -> tuple[float, Any]:
+        """Refine from a freshly initialised model.
+
+        Returns the final CSRMSD and the refined peptide-bond dihedrals.
+        """
         model = FineTunerGNN(
             node_dim=20, hidden_dim=64, out_dim=2, n_layers=3, key=jr.PRNGKey(seed)
         )
@@ -120,16 +131,18 @@ def test_2khd_benchmark() -> None:
             final_deltas,
         )
         final_phi, final_psi = extract_phi_psi(final_dihedrals)
-        return float(get_subset_cs_rmsd(final_phi, final_psi))
+        return float(get_subset_cs_rmsd(final_phi, final_psi)), extract_omega(final_dihedrals)
 
     # 5. Run every seed and summarise
     print(f"Running refinement over {len(BENCHMARK_SEEDS)} seeds...")
     finals = []
+    refined_omega = []
     for index, seed in enumerate(BENCHMARK_SEEDS):
         # Trace the loss for the first seed only: five traces of 200 steps would
         # bury the summary that follows.
-        final = run_seed(seed, trace=index == 0)
+        final, omega = run_seed(seed, trace=index == 0)
         finals.append(final)
+        refined_omega.append(omega)
         print(f"  seed {seed:3d}: final CSRMSD {final:.4f} ppm")
 
     summary = summarize_improvements(float(initial_cs_rmsd), finals)
@@ -156,6 +169,34 @@ def test_2khd_benchmark() -> None:
     assert summary.sd_improvement < summary.mean_improvement, (
         f"CSRMSD improvement is seed-dependent: {summary.mean_improvement:.4f} ppm "
         f"+/- {summary.sd_improvement:.4f} ppm across {summary.n_seeds} seeds"
+    )
+    # Omega integrity (VALIDATION_ROADMAP section 1.3). Refinement must leave
+    # every peptide bond exactly where it found it: `rebuild_backbone` writes the
+    # predicted deltas only at the phi and psi indices, and an off-by-one in that
+    # mapping would distort the bonds invisibly -- the loss function has no term
+    # that would notice.
+    omega_before = np.asarray(extract_omega(data["dihedrals"]), dtype=float)
+    for seed, omega in zip(BENCHMARK_SEEDS, refined_omega, strict=True):
+        shift_deg = np.degrees(np.abs(np.asarray(omega, dtype=float) - omega_before))
+        assert shift_deg.max() < 1e-6, (
+            f"seed {seed}: refinement moved a peptide bond by up to "
+            f"{shift_deg.max():.4g} deg; omega must not change at all"
+        )
+
+    # Planarity itself is the starting model's property, not refinement's: this
+    # AlphaFold model has 16 of 99 bonds beyond OMEGA_TOLERANCE_DEG, all of them
+    # in regions with pLDDT < 70 (worst 78.7 deg). Asserting a blanket 15 deg
+    # bound here would fail on the input before refinement ran, so what is
+    # asserted is that refinement does not make planarity worse.
+    # The assertion above establishes that the refined bonds are the starting
+    # model's bonds, so their planarity is too; it is reported rather than
+    # re-asserted.
+    before_dev = omega_deviations_deg(data["dihedrals"])
+    print(
+        f"Peptide bonds: worst deviation from planar {before_dev.max():.1f} deg in the "
+        f"starting model, {int((before_dev > OMEGA_TOLERANCE_DEG).sum())} of "
+        f"{len(before_dev)} beyond {OMEGA_TOLERANCE_DEG:.0f} deg; unchanged by "
+        f"refinement on all {len(BENCHMARK_SEEDS)} seeds."
     )
     print("Scientific Benchmark 2KHD: PASSED")
 

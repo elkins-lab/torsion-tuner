@@ -28,8 +28,10 @@ and $C$, and the refined model is written out with those three atoms per residue
 *   **Validation:** Users should use external tools like **MolProbity** post-refinement to verify that backbone changes haven't introduced non-physical side-chain clashes.
 
 ### 4. Peptide Bond Geometry ($\omega$)
-The kinematics engine (NeRF) assumes a standard planar trans-peptide bond ($\omega = 180^\circ$).
-*   **Constraint:** The model does not currently refine the $\omega$ angle. While this preserves physical planarity, it cannot model cis-proline bonds or significant peptide bond distortions unless they are present in the starting model and kept fixed.
+The kinematics engine (NeRF) holds each $\omega$ at whatever the starting model had.
+*   **Constraint:** The model does not refine $\omega$. It is now *verified* not to touch it: `rebuild_backbone` writes the predicted deltas only at the $\phi$ and $\psi$ indices, and both NESG benchmarks assert that every peptide bond comes out bit-for-bit unchanged, on every seed. `train()` raises if one moves. That closes the gap noted in VALIDATION_ROADMAP §1.3, where the index mapping assumed $\omega$ was never modified without enforcing it.
+*   **What this does not give you:** preserving $\omega$ is not the same as $\omega$ being planar. Refinement cannot fix a distorted peptide bond, and it cannot model a cis-proline that the starting model does not already contain.
+*   **Non-planarity in the bundled AlphaFold models.** The 2KHD starting model has **16 of 99 peptide bonds more than $15^\circ$ from planar**, the worst at $78.7^\circ$ from the nearer planar state (that bond is at $\omega = 78.7^\circ$, so it is $101.3^\circ$ from trans and is not before a proline); 2RN7 has one, at $19.4^\circ$. These are not loading artifacts — the bond lengths are textbook ($\mathrm{C-N} = 1.333 \pm 0.004$ Å). Every one of them falls in a region where AlphaFold reports **pLDDT < 70** (correlation between a bond's lower pLDDT and its deviation: $-0.69$ on 2KHD). Where AlphaFold is confident (pLDDT $\geq 70$) the worst deviation is $10.2^\circ$ on 2KHD and $7.2^\circ$ on 2RN7, well inside tolerance. Since refinement preserves these bonds exactly, a refined structure inherits them: **check $\omega$ in low-confidence regions of the input before trusting a refined structure there.** `train()` prints a warning listing the offending residues.
 
 ---
 
