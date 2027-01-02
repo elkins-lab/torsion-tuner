@@ -15,7 +15,8 @@
 | 2026-05-26 | §1.1 Predictor parity (synth-nmr) | `a858e30` | `test_synth_nmr_predictor_parity_2khd/2rn7` — see results below |
 | 2027-01-01 | Fix φ/ψ residue pairing | `25c730a` (#5) | `dihedrals[2::3]` / `[0::3]` paired φ_i+1 with ψ_i; replaced by `extract_phi_psi` (residues 2..N-1), verified against Biotite's `dihedral_backbone` |
 | 2027-01-02 | Re-measure §1.1 and 2KHD | — | All figures below re-measured after the pairing fix; 2KHD improvement strengthened (−33% → −41%) |
-| 2027-01-02 | Fix Ramachandran periodicity | pending (#12) | Distances to the favored regions were linear, not round the circle; a residue at psi = -175 deg scored 6.23 instead of 0.78. 2KHD improvement now −42%; 2RN7 convergence check recalibrated, since the old 80% bar was measured against a step-0 loss the bug inflated |
+| 2027-01-02 | Fix Ramachandran periodicity | `82ab5b5` (#12) | Distances to the favored regions were linear, not round the circle; a residue at psi = -175 deg scored 6.23 instead of 0.78. 2KHD improvement now −42%; 2RN7 convergence check recalibrated, since the old 80% bar was measured against a step-0 loss the bug inflated |
+| 2027-01-02 | Bound the torsion deltas; mean aggregation | pending | The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; `max_delta * tanh` with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps `tanh` out of saturation. Benchmarks run to convergence: 2KHD −48%, and **2RN7 improves for the first time** (1.671 → 1.519 ppm) |
 
 ---
 
@@ -63,9 +64,14 @@ directions on the two targets (2KHD 0.54 → 0.44 ppm, 2RN7 1.10 → 1.50 ppm).
 - The 1.50 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
   SS-assignment disagreement at helix/coil boundaries — the dominant source
   of empirical predictor error for mixed-SS proteins.
-- The ~1.7 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
-  offsets as the primary accuracy bottleneck. This also explains the gradient-
-  vanishing problem in training (see 2RN7 benchmark redesign).
+- The ~1.5 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
+  offsets as the primary accuracy bottleneck: the refined structure reaches
+  1.519 ppm, within 0.02 ppm of the predictor-to-predictor figure, so almost
+  all of the residual is predictor error rather than structural error.
+  This floor, not a vanishing gradient, is what limits 2RN7. The earlier
+  "gradient-vanishing" reading of that benchmark was wrong — training was in
+  fact diverging, with unbounded torsion deltas reaching 12 full turns; once
+  the deltas are bounded, 2RN7 improves (see the 2027-01-02 entry above).
 
 **Remaining stretch goal — true SPARTA+ comparison:**
 SPARTA+ (Bax lab) uses database mining to predict residue-specific offsets
@@ -162,9 +168,9 @@ Two proteins is not a statistically meaningful sample. Nine proteins
 covering diverse folds (α, β, α/β) is the minimum for a credible claim.
 
 **Success criterion:**
-Improvement in CSRMSD for ≥5/9 targets (acknowledging the gradient-
-vanishing limitation for high-quality AlphaFold models). Report mean ± SD
-reduction across targets where improvement is measurable.
+Improvement in CSRMSD for ≥5/9 targets (acknowledging that high-quality
+AlphaFold models leave little headroom above the predictor floor). Report
+mean ± SD reduction across targets where improvement is measurable.
 
 ---
 
@@ -321,8 +327,8 @@ Add `docs/benchmarks.md` as a living table of results:
 ```markdown
 | Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 |--------|------|----------|------|----------------|--------------|---|-------|
-| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.248 ppm    | −42% | n=1 |
-| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 2.404 ppm    | worse, not asserted | n=1 |
+| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ppm    | −48% | n=1 |
+| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.519 ppm    | −9%, not asserted | n=1 |
 ```
 
 This forces honest tracking of which results are reproducible and

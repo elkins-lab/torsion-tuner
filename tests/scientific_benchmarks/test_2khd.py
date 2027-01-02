@@ -87,8 +87,12 @@ def test_2khd_benchmark() -> None:
         model = eqx.apply_updates(model, updates)
         return model, opt_state, loss
 
+    # 200 steps, not 51: averaging messages over neighbours rather than summing
+    # them makes each step smaller, and at step 51 the loss is still falling by
+    # ~1e-3 per step. By step 200 it moves by ~6e-5 and the last 20 steps span
+    # 4e-4, so the figure below is a converged one rather than a truncated run.
     print("Running refinement...")
-    for step in range(51):
+    for step in range(200):
         model, opt_state, loss = make_step(model, opt_state)
         if step % 10 == 0:
             print(f"Step {step}, Loss: {loss:.4f}")

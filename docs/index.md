@@ -27,17 +27,21 @@ TorsionTuner is validated at three levels:
 
 | Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD | Δ |
 |--------|------|------------------------|----------------|--------------|---|
-| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.248 ppm | −42% |
-| 2RN7 (mixed α/β) | 11017 | 108 (91) | 1.671 ppm | — | see note¹ |
+| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.223 ppm | −48% |
+| 2RN7 (mixed α/β) | 11017 | 108 (91) | 1.671 ppm | 1.519 ppm | −9%¹ |
 
-> ¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.7 ppm);
-> see the roadmap for details.
+> ¹ 2RN7 now improves, but only modestly: its CSRMSD is bounded below by the residue-agnostic
+> CS predictor floor (~1.5 ppm on this target — see the predictor-to-predictor figure in the
+> roadmap), so there is little headroom left to recover. The improvement is printed for
+> information and is not asserted at a single seed.
 
-> ² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5) and again after the
-> Ramachandran periodicity fix (#12); single seed (`PRNGKey(42)`, n=1). Repeat runs of the same
+> ² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5), the Ramachandran
+> periodicity fix (#12), and again after the predicted torsion deltas were bounded and the GNN
+> switched to mean message aggregation; single seed (`PRNGKey(42)`, n=1), 200 steps for 2KHD
+> and 300 for 2RN7, both run to a step-to-step change below 1e-3. Repeat runs of the same
 > commit differ by about 0.001 ppm in the final figure, so the third decimal is not meaningful.
-> The figures published before the pairing fix (2KHD 0.430 → 0.287 ppm, −33%; 2RN7 initial
-> 1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are superseded.
+> Earlier published figures (2KHD 0.430 → 0.287 ppm, −33%, before the pairing fix; 0.248 ppm
+> before the deltas were bounded; 2RN7 2.404 ppm, i.e. worse than its baseline) are superseded.
 
 For the full validation plan, benchmark methodology, and status of each item see
 **[docs/VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md)**.

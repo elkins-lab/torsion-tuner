@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Predicted torsion deltas are bounded.** The output head is now `max_delta * tanh(raw)` with
+  `max_delta` configurable on `Config` (default 1.0 rad), and is initialized to zero so that step 0
+  reproduces the input structure instead of a randomly perturbed one. Previously the head was
+  unbounded and the L2 regularizer was the only thing discouraging large deltas; because that term
+  penalizes the raw delta rather than the delta modulo 2*pi, it priced a full turn as a large
+  adjustment instead of as the identity. On 2RN7 the optimizer reached deltas of 76 rad -- about 12
+  full turns -- and the loss settled into a limit cycle, oscillating twofold between adjacent steps
+  with the regularizer contributing 59% of the total. Bounding the head removes the cycle (tail
+  standard deviation 2.39 -> 0.009) and turns 2RN7 from worse-than-baseline into an improvement.
+- **GNN messages are averaged over neighbours rather than summed.** Spatial adjacency gives a mean
+  degree near 13, and summing across three layers drove activations to a scale where the new `tanh`
+  head saturated: on 2KHD the loss froze after about ten steps with roughly 95% of residues pinned
+  to the bound. With mean aggregation no residue pins and the benchmarks train smoothly.
+- The benchmarks run to convergence: 2KHD 51 -> 200 steps and 2RN7 101 -> 300 steps, each chosen so
+  the step-to-step change in the loss falls below 1e-3. The published figures now describe a
+  converged refinement rather than a truncated one: 2KHD 0.427 -> 0.223 ppm (-48%, was -42%) and
+  **2RN7 improves for the first time**, 1.671 -> 1.519 ppm (-9.1%, previously 2.404 ppm).
+- 2RN7's convergence criterion no longer measures the loss drop from step 0. With the head
+  initialized to zero, step 0 is the AlphaFold model itself, so the old "80% reduction" bar had been
+  measuring the optimizer undoing its own random initialization. It now asserts a 5% improvement on
+  that meaningful baseline plus bounds on the tail's spread.
+- The roadmap's "gradient-vanishing" explanation of the 2RN7 benchmark is corrected: training was
+  diverging, not stalling. What limits 2RN7 is the residue-agnostic predictor floor, which its
+  refined CSRMSD now sits within 0.02 ppm of.
+
 ### Fixed
 - `ramachandran_penalty` measures the distance to each favored region the short way round the
   circle. Torsions are periodic, but the distances were linear, so a residue at psi = -175 deg read

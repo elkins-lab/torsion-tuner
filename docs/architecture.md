@@ -6,7 +6,7 @@
 Instead of predicting 3D coordinates ($x, y, z$) directly—which can easily break chemical constraints like bond lengths—this model predicts **torsional deltas** ($\Delta\phi, \Delta\psi$).
 *   **Advantage:** By keeping bond lengths and bond angles fixed to their idealized values, we ensure the resulting structure is always chemically valid.
 *   **Input:** Initial backbone angles from an AlphaFold PDB.
-*   **Output:** Small angular adjustments that "nudge" the protein into a conformation that fits the data.
+*   **Output:** Small angular adjustments that "nudge" the protein into a conformation that fits the data. The output head is `max_delta * tanh(...)`, so every delta is bounded to $\pm$`max_delta` radians (default 1.0) by construction, and the head is initialized to zero so that step 0 reproduces the input structure exactly.
 
 ### 2. Differentiable Kinematics (NeRF)
 To calculate a loss against experimental data, we convert the predicted angles back into 3D coordinates using the **Natural Extension Reference Frame (NeRF)** algorithm, implemented in JAX.
@@ -20,7 +20,7 @@ $$\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + 
 *   **SAXS Loss:** Uses the Debye formula to fit Small-Angle X-ray Scattering profiles.
 *   **NMR Loss:** Fits experimental $C_\alpha$ chemical shifts using a differentiable predictor.
 *   **Ramachandran Geometry Regularization:** A soft potential penalizing phi/psi angles outside the favored regions of the Ramachandran plot (alpha-helix, beta-strand, left-handed alpha-helix). Analogous to the torsion-angle terms in CNS and Rosetta; similar in spirit to PROCHECK's G-factor.
-*   **Regularization:** Prevents over-fitting by keeping the angular "nudges" small.
+*   **Regularization:** An L2 term discouraging large deltas. Note that this term alone does *not* keep the nudges small — it penalizes the raw delta, not the delta modulo $2\pi$, so it prices a full turn as a large adjustment rather than as the identity. The hard `tanh` bound above is what actually enforces "small"; the L2 term only shapes the distribution inside that bound.
 
 ---
 
@@ -29,7 +29,7 @@ $$\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + 
 The project is structured as a JAX-native pipeline, utilizing **Equinox** for the neural network architecture and **Optax** for optimization.
 
 *   **`torsiontuner/data.py`**: PDB loading and graph construction using `Biotite`. Handles the conversion of PDB coordinates into graph features (residue types, adjacency, and distances).
-*   **`torsiontuner/model.py`**: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure.
+*   **`torsiontuner/model.py`**: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure. Messages are **averaged** over each residue's neighbours rather than summed: spatial adjacency gives a mean degree around 13, and summing across three layers drove activations to a scale where the bounded output head saturated.
 *   **`torsiontuner/kinematics.py`**: The JAX-differentiable bridge between angles and 3D space. Implements the NeRF algorithm.
 *   **`torsiontuner/montelione_utils.py`**: Implementation of chemical shift losses and Ramachandran geometry regularization.
 *   **`torsiontuner/train.py`**: The orchestration layer. Defines the training loop, loss functions, and optimization step.
