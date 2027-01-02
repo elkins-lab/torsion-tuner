@@ -89,7 +89,16 @@ class TargetResult(NamedTuple):
 
 def _load(target: Target) -> dict[str, Any]:
     data_dir = os.path.join(os.path.dirname(__file__), "data", target.key)
-    with open(os.path.join(data_dir, "shifts.csv")) as fh:
+    # Every target contributes every Ca shift its BMRB entry holds, so that the
+    # targets are comparable with each other. 2KHD is the one target whose
+    # shifts.csv is a subset (17 of 97, residues 4-20, a choice made when
+    # test_2khd.py was written), so it carries the full set alongside. Using the
+    # subset here would make 2KHD's figure a different measurement from the
+    # other eight -- see data/README.md and VALIDATION_ROADMAP section 2.2.
+    shifts_path = os.path.join(data_dir, "shifts_full.csv")
+    if not os.path.exists(shifts_path):
+        shifts_path = os.path.join(data_dir, "shifts.csv")
+    with open(shifts_path) as fh:
         rows = list(csv.DictReader(fh))
     res_ids = np.array([int(r["residue"]) for r in rows], dtype=int)
     shifts = np.array([float(r["shift"]) for r in rows], dtype=float)
