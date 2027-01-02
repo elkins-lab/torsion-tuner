@@ -1577,8 +1577,14 @@ peer-reviewable, reproducible structural biology tool.</p>
 <tr>
 <td>2027-01-01</td>
 <td>Fix φ/ψ residue pairing</td>
-<td>pending</td>
-<td><code>dihedrals[2::3]</code> / <code>[0::3]</code> paired φ_i+1 with ψ_i; replaced by <code>extract_phi_psi</code> (residues 2..N-1). <strong>Invalidates the §1.1 and 2KHD numbers below — re-run required.</strong></td>
+<td><code>25c730a</code> (#5)</td>
+<td><code>dihedrals[2::3]</code> / <code>[0::3]</code> paired φ_i+1 with ψ_i; replaced by <code>extract_phi_psi</code> (residues 2..N-1), verified against Biotite's <code>dihedral_backbone</code></td>
+</tr>
+<tr>
+<td>2027-01-02</td>
+<td>Re-measure §1.1 and 2KHD</td>
+<td>—</td>
+<td>All figures below re-measured after the pairing fix; 2KHD improvement strengthened (−33% → −41%)</td>
 </tr>
 </tbody>
 </table>
@@ -1598,12 +1604,8 @@ Wishart-1995 per-residue random-coil baseline and ±3.1/−1.5 ppm offsets
 - TorsionTuner: differentiable Gaussian soft-assignment (diff_biophys)
 - synth-nmr: DSSP hard-assignment via Biotite (Kabsch &amp; Sander 1983)</p>
 <p><strong>Measured results (noise suppressed, deterministic):</strong></p>
-<blockquote>
-<p>⚠️ <strong>Superseded — re-run required.</strong> These figures were measured before the φ/ψ pairing fix
-(2027-01-01). TorsionTuner's side of the comparison fed the predictor φ of residue <em>i+1</em> paired
-with ψ of residue <em>i</em>, while synth-nmr used correctly paired torsions, so the "winner" column and
-the conclusions drawn from the TT/SN gap below are not supportable until the parity test is re-run.</p>
-</blockquote>
+<p>Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5); the pre-fix figures
+are given below for comparison.</p>
 <table>
 <thead>
 <tr>
@@ -1621,31 +1623,36 @@ the conclusions drawn from the TT/SN gap below are not supportable until the par
 <td>2KHD</td>
 <td>16238</td>
 <td>17</td>
-<td><strong>0.430 ppm</strong></td>
+<td><strong>0.427 ppm</strong></td>
 <td>0.760 ppm</td>
-<td>0.540 ppm</td>
+<td>0.439 ppm</td>
 <td>TT</td>
 </tr>
 <tr>
 <td>2RN7</td>
 <td>11017</td>
 <td>91</td>
-<td><strong>1.819 ppm</strong></td>
+<td><strong>1.671 ppm</strong></td>
 <td>1.868 ppm</td>
-<td>1.100 ppm</td>
+<td>1.504 ppm</td>
 <td>TT</td>
 </tr>
 </tbody>
 </table>
+<p>Pre-fix, when TorsionTuner paired φ of residue <em>i+1</em> with ψ of residue <em>i</em> while synth-nmr used
+correctly paired torsions: 2KHD TT 0.430 ppm / P2P 0.540 ppm, 2RN7 TT 1.819 ppm / P2P 1.100 ppm.
+The conclusion is unchanged in direction — TT still edges out synth-nmr on both targets — but the
+margin on 2RN7 widened (−0.20 ppm) and the predictor-to-predictor RMSD moved in opposite
+directions on the two targets (2KHD 0.54 → 0.44 ppm, 2RN7 1.10 → 1.50 ppm).</p>
 <p><strong>Key findings:</strong>
 - TorsionTuner's Gaussian soft-assignment is slightly <em>more</em> accurate than
   synth-nmr's DSSP hard-assignment on both targets. The soft Gaussian
   interpolates correctly at helix/coil boundaries where DSSP makes binary
   errors, losing the +3.1 ppm offset.
-- The 1.10 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
+- The 1.50 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
   SS-assignment disagreement at helix/coil boundaries — the dominant source
   of empirical predictor error for mixed-SS proteins.
-- The ~1.8 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
+- The ~1.7 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
   offsets as the primary accuracy bottleneck. This also explains the gradient-
   vanishing problem in training (see 2RN7 benchmark redesign).</p>
 <p><strong>Remaining stretch goal — true SPARTA+ comparison:</strong>
@@ -1862,8 +1869,8 @@ component with explicit references:</p>
 <p>Add <code>docs/benchmarks.md</code> as a living table of results:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>| Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>|--------|------|----------|------|----------------|--------------|---|-------|
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 108      | 16238| 0.43 ppm       | 0.29 ppm     | −33% | n=1 |
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | TBD  | 108      | 11017| TBD            | TBD          | TBD | n=1 |
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.251 ppm    | −41% | n=1 |
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 2.411 ppm    | worse, not asserted | n=1 |
 </code></pre></div>
 <p>This forces honest tracking of which results are reproducible and
 which remain preliminary (n=1).</p>
