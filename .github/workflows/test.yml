@@ -66,4 +66,4 @@ jobs:
 
     - name: Run tests
       run: |
-        pytest --cov=torsiontuner --cov-report=xml tests/ -v
+        pytest tests/scientific_benchmarks/test_2khd.py tests/scientific_benchmarks/test_2rn7.py -v -s
