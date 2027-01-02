@@ -580,10 +580,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-single-structure-refinement" class="md-nav__link">
+  <a href="#1-single-chain-refinement" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Single-Structure Refinement
+        1. Single-Chain Refinement
       
     </span>
   </a>
@@ -591,10 +591,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-gradient-vanishing-in-high-quality-models" class="md-nav__link">
+  <a href="#2-single-structure-refinement" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Gradient Vanishing in High-Quality Models
+        2. Single-Structure Refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-gradient-vanishing-in-high-quality-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Gradient Vanishing in High-Quality Models
       
     </span>
   </a>
@@ -1024,10 +1035,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-single-structure-refinement" class="md-nav__link">
+  <a href="#1-single-chain-refinement" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Single-Structure Refinement
+        1. Single-Chain Refinement
       
     </span>
   </a>
@@ -1035,10 +1046,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-gradient-vanishing-in-high-quality-models" class="md-nav__link">
+  <a href="#2-single-structure-refinement" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Gradient Vanishing in High-Quality Models
+        2. Single-Structure Refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-gradient-vanishing-in-high-quality-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Gradient Vanishing in High-Quality Models
       
     </span>
   </a>
@@ -1094,10 +1116,19 @@ and <span class="arithmatex">\(C\)</span>, and the refined model is written out 
 *   <strong>Constraint:</strong> The model does not currently refine the <span class="arithmatex">\(\omega\)</span> angle. While this preserves physical planarity, it cannot model cis-proline bonds or significant peptide bond distortions unless they are present in the starting model and kept fixed.</p>
 <hr />
 <h2 id="computational-limitations">💻 Computational Limitations</h2>
-<h3 id="1-single-structure-refinement">1. Single-Structure Refinement</h3>
+<h3 id="1-single-chain-refinement">1. Single-Chain Refinement</h3>
+<p>The kinematics layer rebuilds one continuous <span class="arithmatex">\(N\)</span>-<span class="arithmatex">\(C_\alpha\)</span>-<span class="arithmatex">\(C\)</span> chain, so <code>load_pdb</code> loads a
+single chain at a time and requires the chain to be named (<code>load_pdb(path, chain="B")</code>) when a
+file holds more than one.
+*   <strong>Impact:</strong> Complexes and multimers cannot be refined as a unit, and interface contacts
+    between chains are invisible to the model.
+*   <strong>Note:</strong> Residues are grouped by chain ID, residue ID and insertion code, in file order.
+    A chain with gaps is still rebuilt as if it were continuous, so check that the starting model
+    has no missing residues inside the region being refined.</p>
+<h3 id="2-single-structure-refinement">2. Single-Structure Refinement</h3>
 <p>The tool produces a single refined conformer rather than a structural ensemble.
 *   <strong>Context:</strong> NMR and SAXS data are inherently ensemble-averaged measurements. A single structure fitting the data perfectly may represent an over-fitted "mean" rather than a physically populated state.</p>
-<h3 id="2-gradient-vanishing-in-high-quality-models">2. Gradient Vanishing in High-Quality Models</h3>
+<h3 id="3-gradient-vanishing-in-high-quality-models">3. Gradient Vanishing in High-Quality Models</h3>
 <p>If a starting AlphaFold model is already near-perfect (CSRMSD <span class="arithmatex">\(&lt; 0.5\)</span> ppm), the Gaussian soft-assignment for chemical shifts may produce very small gradients.
 *   <strong>Result:</strong> In these cases, the "Torsional Nudge" may be negligible, as the model is already at a local minimum of the loss function.</p>
 

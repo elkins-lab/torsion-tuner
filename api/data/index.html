@@ -1038,67 +1038,67 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>torsiontuner/data.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-96"> 96</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-97"> 97</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-98"> 98</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-99"> 99</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-100">100</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-101">101</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-102">102</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-103">103</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-104">104</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-105">105</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-106">106</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-107">107</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-108">108</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-109">109</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-110">110</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-111">111</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-112">112</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-113">113</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-114">114</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-115">115</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-116">116</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-117">117</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-118">118</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-119">119</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-120">120</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-121">121</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-122">122</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-123">123</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-124">124</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-125">125</a></span>
-<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-126">126</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.data.get_graph_features--source--__codelineno-0-96" name="torsiontuner.data.get_graph_features--source--__codelineno-0-96"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_graph_features</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-97" name="torsiontuner.data.get_graph_features--source--__codelineno-0-97"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-98" name="torsiontuner.data.get_graph_features--source--__codelineno-0-98"></a><span class="sd">    Convert loaded data into graph features.</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-99" name="torsiontuner.data.get_graph_features--source--__codelineno-0-99"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-100" name="torsiontuner.data.get_graph_features--source--__codelineno-0-100"></a><span class="sd">    Args:</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-101" name="torsiontuner.data.get_graph_features--source--__codelineno-0-101"></a><span class="sd">        data: The dictionary returned by load_pdb.</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-102" name="torsiontuner.data.get_graph_features--source--__codelineno-0-102"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-103" name="torsiontuner.data.get_graph_features--source--__codelineno-0-103"></a><span class="sd">    Returns:</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-104" name="torsiontuner.data.get_graph_features--source--__codelineno-0-104"></a><span class="sd">        A tuple of (node_features, adjacency_matrix, edge_features).</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-105" name="torsiontuner.data.get_graph_features--source--__codelineno-0-105"></a><span class="sd">    """</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-106" name="torsiontuner.data.get_graph_features--source--__codelineno-0-106"></a>    <span class="n">res_indices</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"res_indices"</span><span class="p">]</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-107" name="torsiontuner.data.get_graph_features--source--__codelineno-0-107"></a>    <span class="n">coords</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"coords"</span><span class="p">]</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-108" name="torsiontuner.data.get_graph_features--source--__codelineno-0-108"></a>    <span class="n">n_residues</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">res_indices</span><span class="p">)</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-109" name="torsiontuner.data.get_graph_features--source--__codelineno-0-109"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-110" name="torsiontuner.data.get_graph_features--source--__codelineno-0-110"></a>    <span class="c1"># Node features: residue type</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-111" name="torsiontuner.data.get_graph_features--source--__codelineno-0-111"></a>    <span class="n">node_features</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">one_hot</span><span class="p">(</span><span class="n">res_indices</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-112" name="torsiontuner.data.get_graph_features--source--__codelineno-0-112"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-113" name="torsiontuner.data.get_graph_features--source--__codelineno-0-113"></a>    <span class="c1"># Sequence adjacency</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-114" name="torsiontuner.data.get_graph_features--source--__codelineno-0-114"></a>    <span class="n">seq_adj</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_residues</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">jnp</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_residues</span><span class="p">,</span> <span class="n">k</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-115" name="torsiontuner.data.get_graph_features--source--__codelineno-0-115"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-116" name="torsiontuner.data.get_graph_features--source--__codelineno-0-116"></a>    <span class="c1"># Spatial adjacency (CA-CA)</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-117" name="torsiontuner.data.get_graph_features--source--__codelineno-0-117"></a>    <span class="n">ca_coords</span> <span class="o">=</span> <span class="n">coords</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">3</span><span class="p">]</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-118" name="torsiontuner.data.get_graph_features--source--__codelineno-0-118"></a>    <span class="n">dist_matrix</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">ca_coords</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="n">ca_coords</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-119" name="torsiontuner.data.get_graph_features--source--__codelineno-0-119"></a>    <span class="n">spatial_adj</span> <span class="o">=</span> <span class="p">(</span><span class="n">dist_matrix</span> <span class="o">&lt;</span> <span class="mf">10.0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-120" name="torsiontuner.data.get_graph_features--source--__codelineno-0-120"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-121" name="torsiontuner.data.get_graph_features--source--__codelineno-0-121"></a>    <span class="n">adj</span> <span class="o">=</span> <span class="p">(</span><span class="n">seq_adj</span> <span class="o">+</span> <span class="n">spatial_adj</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-122" name="torsiontuner.data.get_graph_features--source--__codelineno-0-122"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-123" name="torsiontuner.data.get_graph_features--source--__codelineno-0-123"></a>    <span class="c1"># Edge features: normalized distances</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-124" name="torsiontuner.data.get_graph_features--source--__codelineno-0-124"></a>    <span class="n">edge_features</span> <span class="o">=</span> <span class="n">dist_matrix</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">/</span> <span class="mf">10.0</span>  <span class="c1"># Normalize by cutoff</span>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-125" name="torsiontuner.data.get_graph_features--source--__codelineno-0-125"></a>
-<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-126" name="torsiontuner.data.get_graph_features--source--__codelineno-0-126"></a>    <span class="k">return</span> <span class="n">node_features</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-138">138</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-142">142</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-147">147</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-148">148</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-149">149</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-150">150</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-151">151</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-152">152</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-153">153</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-154">154</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-155">155</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-156">156</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#torsiontuner.data.get_graph_features--source--__codelineno-0-168">168</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.data.get_graph_features--source--__codelineno-0-138" name="torsiontuner.data.get_graph_features--source--__codelineno-0-138"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_graph_features</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-139" name="torsiontuner.data.get_graph_features--source--__codelineno-0-139"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-140" name="torsiontuner.data.get_graph_features--source--__codelineno-0-140"></a><span class="sd">    Convert loaded data into graph features.</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-141" name="torsiontuner.data.get_graph_features--source--__codelineno-0-141"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-142" name="torsiontuner.data.get_graph_features--source--__codelineno-0-142"></a><span class="sd">    Args:</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-143" name="torsiontuner.data.get_graph_features--source--__codelineno-0-143"></a><span class="sd">        data: The dictionary returned by load_pdb.</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-144" name="torsiontuner.data.get_graph_features--source--__codelineno-0-144"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-145" name="torsiontuner.data.get_graph_features--source--__codelineno-0-145"></a><span class="sd">    Returns:</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-146" name="torsiontuner.data.get_graph_features--source--__codelineno-0-146"></a><span class="sd">        A tuple of (node_features, adjacency_matrix, edge_features).</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-147" name="torsiontuner.data.get_graph_features--source--__codelineno-0-147"></a><span class="sd">    """</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-148" name="torsiontuner.data.get_graph_features--source--__codelineno-0-148"></a>    <span class="n">res_indices</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"res_indices"</span><span class="p">]</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-149" name="torsiontuner.data.get_graph_features--source--__codelineno-0-149"></a>    <span class="n">coords</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"coords"</span><span class="p">]</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-150" name="torsiontuner.data.get_graph_features--source--__codelineno-0-150"></a>    <span class="n">n_residues</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">res_indices</span><span class="p">)</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-151" name="torsiontuner.data.get_graph_features--source--__codelineno-0-151"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-152" name="torsiontuner.data.get_graph_features--source--__codelineno-0-152"></a>    <span class="c1"># Node features: residue type</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-153" name="torsiontuner.data.get_graph_features--source--__codelineno-0-153"></a>    <span class="n">node_features</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">one_hot</span><span class="p">(</span><span class="n">res_indices</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-154" name="torsiontuner.data.get_graph_features--source--__codelineno-0-154"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-155" name="torsiontuner.data.get_graph_features--source--__codelineno-0-155"></a>    <span class="c1"># Sequence adjacency</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-156" name="torsiontuner.data.get_graph_features--source--__codelineno-0-156"></a>    <span class="n">seq_adj</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_residues</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">jnp</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_residues</span><span class="p">,</span> <span class="n">k</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-157" name="torsiontuner.data.get_graph_features--source--__codelineno-0-157"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-158" name="torsiontuner.data.get_graph_features--source--__codelineno-0-158"></a>    <span class="c1"># Spatial adjacency (CA-CA)</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-159" name="torsiontuner.data.get_graph_features--source--__codelineno-0-159"></a>    <span class="n">ca_coords</span> <span class="o">=</span> <span class="n">coords</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">3</span><span class="p">]</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-160" name="torsiontuner.data.get_graph_features--source--__codelineno-0-160"></a>    <span class="n">dist_matrix</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">ca_coords</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="n">ca_coords</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-161" name="torsiontuner.data.get_graph_features--source--__codelineno-0-161"></a>    <span class="n">spatial_adj</span> <span class="o">=</span> <span class="p">(</span><span class="n">dist_matrix</span> <span class="o">&lt;</span> <span class="mf">10.0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-162" name="torsiontuner.data.get_graph_features--source--__codelineno-0-162"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-163" name="torsiontuner.data.get_graph_features--source--__codelineno-0-163"></a>    <span class="n">adj</span> <span class="o">=</span> <span class="p">(</span><span class="n">seq_adj</span> <span class="o">+</span> <span class="n">spatial_adj</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-164" name="torsiontuner.data.get_graph_features--source--__codelineno-0-164"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-165" name="torsiontuner.data.get_graph_features--source--__codelineno-0-165"></a>    <span class="c1"># Edge features: normalized distances</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-166" name="torsiontuner.data.get_graph_features--source--__codelineno-0-166"></a>    <span class="n">edge_features</span> <span class="o">=</span> <span class="n">dist_matrix</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">/</span> <span class="mf">10.0</span>  <span class="c1"># Normalize by cutoff</span>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-167" name="torsiontuner.data.get_graph_features--source--__codelineno-0-167"></a>
+<a id="torsiontuner.data.get_graph_features--source--__codelineno-0-168" name="torsiontuner.data.get_graph_features--source--__codelineno-0-168"></a>    <span class="k">return</span> <span class="n">node_features</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -1109,14 +1109,21 @@
 
 
 <h2 id="torsiontuner.data.load_pdb" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">load_pdb</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">load_pdb</span><span class="p">(</span><span class="n">file_path</span><span class="p">,</span> <span class="n">chain</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 </h2>
 
 
     <div class="doc doc-contents ">
 
-        <p>Load a PDB file and extract backbone information.</p>
+        <p>Load a PDB file and extract backbone information for a single chain.</p>
+<p>Residues are grouped by chain ID, residue ID <em>and</em> insertion code, in the
+order they appear in the file. Grouping by residue ID alone merges residue
+5 of chain A with residue 5 of chain B, and re-sorts residues whose
+numbering is not ascending.</p>
+<p>Only one chain is loaded at a time: the kinematics layer rebuilds a single
+continuous N-CA-C chain, so atoms belonging to two chains must never be
+concatenated into one coordinate array.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1146,6 +1153,23 @@
                 <em>required</em>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>chain</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Chain ID to load. Required when the file holds more than one
+chain with backbone atoms; may be left as None for a single chain.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -1165,7 +1189,7 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A dictionary containing coordinates, residue indices, elements,</p>
+                <p>A dictionary containing coordinates, residue indices, residue IDs,</p>
               </div>
             </td>
           </tr>
@@ -1175,7 +1199,32 @@
             </td>
             <td>
               <div class="doc-md-description">
-                <p>and initial geometry parameters.</p>
+                <p>elements, the chain ID, and initial geometry parameters.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the file holds no N/CA/C atoms, if it holds several
+chains and none was named, if the named chain is absent, or if no
+residue of the selected chain has a complete N/CA/C backbone.</p>
               </div>
             </td>
           </tr>
@@ -1185,119 +1234,203 @@
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>torsiontuner/data.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-37">37</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-38">38</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-39">39</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-42">42</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-43">43</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-44">44</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-45">45</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-46">46</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-47">47</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-88">88</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-90">90</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-91">91</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-93">93</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.data.load_pdb--source--__codelineno-0-37" name="torsiontuner.data.load_pdb--source--__codelineno-0-37"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_pdb</span><span class="p">(</span><span class="n">file_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-37"> 37</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-38"> 38</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-39"> 39</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-40"> 40</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-41"> 41</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-42"> 42</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-43"> 43</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-44"> 44</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-45"> 45</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-46"> 46</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-47"> 47</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-48"> 48</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-49"> 49</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-50"> 50</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-51"> 51</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-52"> 52</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-53"> 53</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-54"> 54</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-55"> 55</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-56"> 56</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-57"> 57</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-58"> 58</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-59"> 59</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-60"> 60</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-61"> 61</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-62"> 62</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-63"> 63</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-64"> 64</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-65"> 65</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-66"> 66</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-67"> 67</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-68"> 68</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-69"> 69</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-70"> 70</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-71"> 71</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-72"> 72</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-73"> 73</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-74"> 74</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-75"> 75</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-76"> 76</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-77"> 77</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-78"> 78</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-79"> 79</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-80"> 80</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-81"> 81</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-82"> 82</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-83"> 83</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-84"> 84</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-85"> 85</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-86"> 86</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-115">115</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-116">116</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-117">117</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-118">118</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-119">119</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-120">120</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-121">121</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#torsiontuner.data.load_pdb--source--__codelineno-0-135">135</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.data.load_pdb--source--__codelineno-0-37" name="torsiontuner.data.load_pdb--source--__codelineno-0-37"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_pdb</span><span class="p">(</span><span class="n">file_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">chain</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <a id="torsiontuner.data.load_pdb--source--__codelineno-0-38" name="torsiontuner.data.load_pdb--source--__codelineno-0-38"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-39" name="torsiontuner.data.load_pdb--source--__codelineno-0-39"></a><span class="sd">    Load a PDB file and extract backbone information.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-39" name="torsiontuner.data.load_pdb--source--__codelineno-0-39"></a><span class="sd">    Load a PDB file and extract backbone information for a single chain.</span>
 <a id="torsiontuner.data.load_pdb--source--__codelineno-0-40" name="torsiontuner.data.load_pdb--source--__codelineno-0-40"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-41" name="torsiontuner.data.load_pdb--source--__codelineno-0-41"></a><span class="sd">    Args:</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-42" name="torsiontuner.data.load_pdb--source--__codelineno-0-42"></a><span class="sd">        file_path: Path to the PDB file.</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-43" name="torsiontuner.data.load_pdb--source--__codelineno-0-43"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-44" name="torsiontuner.data.load_pdb--source--__codelineno-0-44"></a><span class="sd">    Returns:</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-45" name="torsiontuner.data.load_pdb--source--__codelineno-0-45"></a><span class="sd">        A dictionary containing coordinates, residue indices, elements,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-46" name="torsiontuner.data.load_pdb--source--__codelineno-0-46"></a><span class="sd">        and initial geometry parameters.</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-47" name="torsiontuner.data.load_pdb--source--__codelineno-0-47"></a><span class="sd">    """</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-48" name="torsiontuner.data.load_pdb--source--__codelineno-0-48"></a>    <span class="n">struct</span> <span class="o">=</span> <span class="n">stripeio</span><span class="o">.</span><span class="n">load_structure</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-49" name="torsiontuner.data.load_pdb--source--__codelineno-0-49"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">struct</span><span class="p">,</span> <span class="n">stripe</span><span class="o">.</span><span class="n">AtomArrayStack</span><span class="p">):</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-50" name="torsiontuner.data.load_pdb--source--__codelineno-0-50"></a>        <span class="n">struct</span> <span class="o">=</span> <span class="n">struct</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-51" name="torsiontuner.data.load_pdb--source--__codelineno-0-51"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-52" name="torsiontuner.data.load_pdb--source--__codelineno-0-52"></a>    <span class="c1"># Filter for backbone atoms (N, CA, C)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-53" name="torsiontuner.data.load_pdb--source--__codelineno-0-53"></a>    <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">atom_name</span><span class="p">,</span> <span class="p">[</span><span class="s2">"N"</span><span class="p">,</span> <span class="s2">"CA"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">])</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-54" name="torsiontuner.data.load_pdb--source--__codelineno-0-54"></a>    <span class="n">backbone</span> <span class="o">=</span> <span class="n">struct</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>  <span class="c1"># type: ignore[index]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-55" name="torsiontuner.data.load_pdb--source--__codelineno-0-55"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-56" name="torsiontuner.data.load_pdb--source--__codelineno-0-56"></a>    <span class="n">res_names</span> <span class="o">=</span> <span class="p">[]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-57" name="torsiontuner.data.load_pdb--source--__codelineno-0-57"></a>    <span class="n">coords</span> <span class="o">=</span> <span class="p">[]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-58" name="torsiontuner.data.load_pdb--source--__codelineno-0-58"></a>    <span class="n">elements</span> <span class="o">=</span> <span class="p">[]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-59" name="torsiontuner.data.load_pdb--source--__codelineno-0-59"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-60" name="torsiontuner.data.load_pdb--source--__codelineno-0-60"></a>    <span class="c1"># Iterate through residues</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-61" name="torsiontuner.data.load_pdb--source--__codelineno-0-61"></a>    <span class="n">res_ids</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">backbone</span><span class="o">.</span><span class="n">res_id</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-62" name="torsiontuner.data.load_pdb--source--__codelineno-0-62"></a>    <span class="k">for</span> <span class="n">rid</span> <span class="ow">in</span> <span class="n">res_ids</span><span class="p">:</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-63" name="torsiontuner.data.load_pdb--source--__codelineno-0-63"></a>        <span class="n">res_atoms</span> <span class="o">=</span> <span class="n">backbone</span><span class="p">[</span><span class="n">backbone</span><span class="o">.</span><span class="n">res_id</span> <span class="o">==</span> <span class="n">rid</span><span class="p">]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-64" name="torsiontuner.data.load_pdb--source--__codelineno-0-64"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-65" name="torsiontuner.data.load_pdb--source--__codelineno-0-65"></a>        <span class="c1"># Check if all three backbone atoms are present</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-66" name="torsiontuner.data.load_pdb--source--__codelineno-0-66"></a>        <span class="n">n_atom</span> <span class="o">=</span> <span class="n">res_atoms</span><span class="p">[</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"N"</span><span class="p">]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-67" name="torsiontuner.data.load_pdb--source--__codelineno-0-67"></a>        <span class="n">ca_atom</span> <span class="o">=</span> <span class="n">res_atoms</span><span class="p">[</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"CA"</span><span class="p">]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-68" name="torsiontuner.data.load_pdb--source--__codelineno-0-68"></a>        <span class="n">c_atom</span> <span class="o">=</span> <span class="n">res_atoms</span><span class="p">[</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"C"</span><span class="p">]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-69" name="torsiontuner.data.load_pdb--source--__codelineno-0-69"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-70" name="torsiontuner.data.load_pdb--source--__codelineno-0-70"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">n_atom</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">ca_atom</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">c_atom</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-71" name="torsiontuner.data.load_pdb--source--__codelineno-0-71"></a>            <span class="n">coords</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">n_atom</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ca_atom</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">c_atom</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-72" name="torsiontuner.data.load_pdb--source--__codelineno-0-72"></a>            <span class="n">elements</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">n_atom</span><span class="o">.</span><span class="n">element</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ca_atom</span><span class="o">.</span><span class="n">element</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">c_atom</span><span class="o">.</span><span class="n">element</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-73" name="torsiontuner.data.load_pdb--source--__codelineno-0-73"></a>            <span class="n">res_names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">res_name</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-74" name="torsiontuner.data.load_pdb--source--__codelineno-0-74"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-75" name="torsiontuner.data.load_pdb--source--__codelineno-0-75"></a>    <span class="n">coords_array</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">coords</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-76" name="torsiontuner.data.load_pdb--source--__codelineno-0-76"></a>    <span class="n">res_indices</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">RESIDUE_MAP</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">res_names</span><span class="p">])</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-77" name="torsiontuner.data.load_pdb--source--__codelineno-0-77"></a>    <span class="n">elements_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-78" name="torsiontuner.data.load_pdb--source--__codelineno-0-78"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-79" name="torsiontuner.data.load_pdb--source--__codelineno-0-79"></a>    <span class="c1"># Initial geometry for NeRF</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-80" name="torsiontuner.data.load_pdb--source--__codelineno-0-80"></a>    <span class="n">init_coords</span> <span class="o">=</span> <span class="n">coords_array</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-81" name="torsiontuner.data.load_pdb--source--__codelineno-0-81"></a>    <span class="n">lengths</span> <span class="o">=</span> <span class="n">compute_bond_lengths</span><span class="p">(</span><span class="n">coords_array</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-82" name="torsiontuner.data.load_pdb--source--__codelineno-0-82"></a>    <span class="n">angles</span> <span class="o">=</span> <span class="n">compute_bond_angles</span><span class="p">(</span><span class="n">coords_array</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-83" name="torsiontuner.data.load_pdb--source--__codelineno-0-83"></a>    <span class="n">dihedrals</span> <span class="o">=</span> <span class="n">compute_dihedrals</span><span class="p">(</span><span class="n">coords_array</span><span class="p">)</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-84" name="torsiontuner.data.load_pdb--source--__codelineno-0-84"></a>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-85" name="torsiontuner.data.load_pdb--source--__codelineno-0-85"></a>    <span class="k">return</span> <span class="p">{</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-86" name="torsiontuner.data.load_pdb--source--__codelineno-0-86"></a>        <span class="s2">"coords"</span><span class="p">:</span> <span class="n">coords_array</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-87" name="torsiontuner.data.load_pdb--source--__codelineno-0-87"></a>        <span class="s2">"res_indices"</span><span class="p">:</span> <span class="n">res_indices</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-88" name="torsiontuner.data.load_pdb--source--__codelineno-0-88"></a>        <span class="s2">"elements"</span><span class="p">:</span> <span class="n">elements_array</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-89" name="torsiontuner.data.load_pdb--source--__codelineno-0-89"></a>        <span class="s2">"init_coords"</span><span class="p">:</span> <span class="n">init_coords</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-90" name="torsiontuner.data.load_pdb--source--__codelineno-0-90"></a>        <span class="s2">"lengths"</span><span class="p">:</span> <span class="n">lengths</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-91" name="torsiontuner.data.load_pdb--source--__codelineno-0-91"></a>        <span class="s2">"angles"</span><span class="p">:</span> <span class="n">angles</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-92" name="torsiontuner.data.load_pdb--source--__codelineno-0-92"></a>        <span class="s2">"dihedrals"</span><span class="p">:</span> <span class="n">dihedrals</span><span class="p">,</span>
-<a id="torsiontuner.data.load_pdb--source--__codelineno-0-93" name="torsiontuner.data.load_pdb--source--__codelineno-0-93"></a>    <span class="p">}</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-41" name="torsiontuner.data.load_pdb--source--__codelineno-0-41"></a><span class="sd">    Residues are grouped by chain ID, residue ID *and* insertion code, in the</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-42" name="torsiontuner.data.load_pdb--source--__codelineno-0-42"></a><span class="sd">    order they appear in the file. Grouping by residue ID alone merges residue</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-43" name="torsiontuner.data.load_pdb--source--__codelineno-0-43"></a><span class="sd">    5 of chain A with residue 5 of chain B, and re-sorts residues whose</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-44" name="torsiontuner.data.load_pdb--source--__codelineno-0-44"></a><span class="sd">    numbering is not ascending.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-45" name="torsiontuner.data.load_pdb--source--__codelineno-0-45"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-46" name="torsiontuner.data.load_pdb--source--__codelineno-0-46"></a><span class="sd">    Only one chain is loaded at a time: the kinematics layer rebuilds a single</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-47" name="torsiontuner.data.load_pdb--source--__codelineno-0-47"></a><span class="sd">    continuous N-CA-C chain, so atoms belonging to two chains must never be</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-48" name="torsiontuner.data.load_pdb--source--__codelineno-0-48"></a><span class="sd">    concatenated into one coordinate array.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-49" name="torsiontuner.data.load_pdb--source--__codelineno-0-49"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-50" name="torsiontuner.data.load_pdb--source--__codelineno-0-50"></a><span class="sd">    Args:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-51" name="torsiontuner.data.load_pdb--source--__codelineno-0-51"></a><span class="sd">        file_path: Path to the PDB file.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-52" name="torsiontuner.data.load_pdb--source--__codelineno-0-52"></a><span class="sd">        chain: Chain ID to load. Required when the file holds more than one</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-53" name="torsiontuner.data.load_pdb--source--__codelineno-0-53"></a><span class="sd">            chain with backbone atoms; may be left as None for a single chain.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-54" name="torsiontuner.data.load_pdb--source--__codelineno-0-54"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-55" name="torsiontuner.data.load_pdb--source--__codelineno-0-55"></a><span class="sd">    Returns:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-56" name="torsiontuner.data.load_pdb--source--__codelineno-0-56"></a><span class="sd">        A dictionary containing coordinates, residue indices, residue IDs,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-57" name="torsiontuner.data.load_pdb--source--__codelineno-0-57"></a><span class="sd">        elements, the chain ID, and initial geometry parameters.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-58" name="torsiontuner.data.load_pdb--source--__codelineno-0-58"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-59" name="torsiontuner.data.load_pdb--source--__codelineno-0-59"></a><span class="sd">    Raises:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-60" name="torsiontuner.data.load_pdb--source--__codelineno-0-60"></a><span class="sd">        ValueError: If the file holds no N/CA/C atoms, if it holds several</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-61" name="torsiontuner.data.load_pdb--source--__codelineno-0-61"></a><span class="sd">            chains and none was named, if the named chain is absent, or if no</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-62" name="torsiontuner.data.load_pdb--source--__codelineno-0-62"></a><span class="sd">            residue of the selected chain has a complete N/CA/C backbone.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-63" name="torsiontuner.data.load_pdb--source--__codelineno-0-63"></a><span class="sd">    """</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-64" name="torsiontuner.data.load_pdb--source--__codelineno-0-64"></a>    <span class="n">struct</span> <span class="o">=</span> <span class="n">stripeio</span><span class="o">.</span><span class="n">load_structure</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-65" name="torsiontuner.data.load_pdb--source--__codelineno-0-65"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">struct</span><span class="p">,</span> <span class="n">stripe</span><span class="o">.</span><span class="n">AtomArrayStack</span><span class="p">):</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-66" name="torsiontuner.data.load_pdb--source--__codelineno-0-66"></a>        <span class="n">struct</span> <span class="o">=</span> <span class="n">struct</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-67" name="torsiontuner.data.load_pdb--source--__codelineno-0-67"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-68" name="torsiontuner.data.load_pdb--source--__codelineno-0-68"></a>    <span class="c1"># Filter for backbone atoms (N, CA, C)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-69" name="torsiontuner.data.load_pdb--source--__codelineno-0-69"></a>    <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">struct</span><span class="o">.</span><span class="n">atom_name</span><span class="p">,</span> <span class="p">[</span><span class="s2">"N"</span><span class="p">,</span> <span class="s2">"CA"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">])</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-70" name="torsiontuner.data.load_pdb--source--__codelineno-0-70"></a>    <span class="n">backbone</span> <span class="o">=</span> <span class="n">struct</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>  <span class="c1"># type: ignore[index]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-71" name="torsiontuner.data.load_pdb--source--__codelineno-0-71"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-72" name="torsiontuner.data.load_pdb--source--__codelineno-0-72"></a>    <span class="c1"># Unique chain IDs, in the order they appear in the file.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-73" name="torsiontuner.data.load_pdb--source--__codelineno-0-73"></a>    <span class="n">chain_ids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">backbone</span><span class="o">.</span><span class="n">chain_id</span><span class="p">))</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-74" name="torsiontuner.data.load_pdb--source--__codelineno-0-74"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">chain_ids</span><span class="p">:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-75" name="torsiontuner.data.load_pdb--source--__codelineno-0-75"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2"> contains no N, CA or C backbone atoms."</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-76" name="torsiontuner.data.load_pdb--source--__codelineno-0-76"></a>    <span class="k">if</span> <span class="n">chain</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-77" name="torsiontuner.data.load_pdb--source--__codelineno-0-77"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">chain_ids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-78" name="torsiontuner.data.load_pdb--source--__codelineno-0-78"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-79" name="torsiontuner.data.load_pdb--source--__codelineno-0-79"></a>                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2"> contains several chains with backbone atoms "</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-80" name="torsiontuner.data.load_pdb--source--__codelineno-0-80"></a>                <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">chain_ids</span><span class="p">)</span><span class="si">}</span><span class="s2">). Refinement rebuilds one "</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-81" name="torsiontuner.data.load_pdb--source--__codelineno-0-81"></a>                <span class="sa">f</span><span class="s2">"continuous chain, so pass chain=... to choose which one to load."</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-82" name="torsiontuner.data.load_pdb--source--__codelineno-0-82"></a>            <span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-83" name="torsiontuner.data.load_pdb--source--__codelineno-0-83"></a>        <span class="n">chain</span> <span class="o">=</span> <span class="n">chain_ids</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-84" name="torsiontuner.data.load_pdb--source--__codelineno-0-84"></a>    <span class="k">elif</span> <span class="n">chain</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">chain_ids</span><span class="p">:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-85" name="torsiontuner.data.load_pdb--source--__codelineno-0-85"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-86" name="torsiontuner.data.load_pdb--source--__codelineno-0-86"></a>            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2"> has no chain </span><span class="si">{</span><span class="n">chain</span><span class="si">!r}</span><span class="s2"> with backbone atoms; "</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-87" name="torsiontuner.data.load_pdb--source--__codelineno-0-87"></a>            <span class="sa">f</span><span class="s2">"it holds </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">chain_ids</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-88" name="torsiontuner.data.load_pdb--source--__codelineno-0-88"></a>        <span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-89" name="torsiontuner.data.load_pdb--source--__codelineno-0-89"></a>    <span class="n">backbone</span> <span class="o">=</span> <span class="n">backbone</span><span class="p">[</span><span class="n">backbone</span><span class="o">.</span><span class="n">chain_id</span> <span class="o">==</span> <span class="n">chain</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-90" name="torsiontuner.data.load_pdb--source--__codelineno-0-90"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-91" name="torsiontuner.data.load_pdb--source--__codelineno-0-91"></a>    <span class="n">res_names</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-92" name="torsiontuner.data.load_pdb--source--__codelineno-0-92"></a>    <span class="n">res_ids</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-93" name="torsiontuner.data.load_pdb--source--__codelineno-0-93"></a>    <span class="n">coords</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-94" name="torsiontuner.data.load_pdb--source--__codelineno-0-94"></a>    <span class="n">elements</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-95" name="torsiontuner.data.load_pdb--source--__codelineno-0-95"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-96" name="torsiontuner.data.load_pdb--source--__codelineno-0-96"></a>    <span class="c1"># Iterate through residues, as segmented by biotite on chain ID, residue ID,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-97" name="torsiontuner.data.load_pdb--source--__codelineno-0-97"></a>    <span class="c1"># insertion code and residue name, in file order.</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-98" name="torsiontuner.data.load_pdb--source--__codelineno-0-98"></a>    <span class="k">for</span> <span class="n">res_atoms</span> <span class="ow">in</span> <span class="n">stripe</span><span class="o">.</span><span class="n">residue_iter</span><span class="p">(</span><span class="n">backbone</span><span class="p">):</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-99" name="torsiontuner.data.load_pdb--source--__codelineno-0-99"></a>        <span class="c1"># Check if all three backbone atoms are present</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-100" name="torsiontuner.data.load_pdb--source--__codelineno-0-100"></a>        <span class="n">n_atom</span> <span class="o">=</span> <span class="n">res_atoms</span><span class="p">[</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"N"</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-101" name="torsiontuner.data.load_pdb--source--__codelineno-0-101"></a>        <span class="n">ca_atom</span> <span class="o">=</span> <span class="n">res_atoms</span><span class="p">[</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"CA"</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-102" name="torsiontuner.data.load_pdb--source--__codelineno-0-102"></a>        <span class="n">c_atom</span> <span class="o">=</span> <span class="n">res_atoms</span><span class="p">[</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"C"</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-103" name="torsiontuner.data.load_pdb--source--__codelineno-0-103"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-104" name="torsiontuner.data.load_pdb--source--__codelineno-0-104"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">n_atom</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">ca_atom</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">c_atom</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-105" name="torsiontuner.data.load_pdb--source--__codelineno-0-105"></a>            <span class="n">coords</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">n_atom</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ca_atom</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">c_atom</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-106" name="torsiontuner.data.load_pdb--source--__codelineno-0-106"></a>            <span class="n">elements</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">n_atom</span><span class="o">.</span><span class="n">element</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ca_atom</span><span class="o">.</span><span class="n">element</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">c_atom</span><span class="o">.</span><span class="n">element</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-107" name="torsiontuner.data.load_pdb--source--__codelineno-0-107"></a>            <span class="n">res_names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">res_name</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-108" name="torsiontuner.data.load_pdb--source--__codelineno-0-108"></a>            <span class="n">res_ids</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">res_atoms</span><span class="o">.</span><span class="n">res_id</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-109" name="torsiontuner.data.load_pdb--source--__codelineno-0-109"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-110" name="torsiontuner.data.load_pdb--source--__codelineno-0-110"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">coords</span><span class="p">:</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-111" name="torsiontuner.data.load_pdb--source--__codelineno-0-111"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-112" name="torsiontuner.data.load_pdb--source--__codelineno-0-112"></a>            <span class="sa">f</span><span class="s2">"No residue of chain </span><span class="si">{</span><span class="n">chain</span><span class="si">!r}</span><span class="s2"> in </span><span class="si">{</span><span class="n">file_path</span><span class="si">}</span><span class="s2"> has a complete N/CA/C backbone."</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-113" name="torsiontuner.data.load_pdb--source--__codelineno-0-113"></a>        <span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-114" name="torsiontuner.data.load_pdb--source--__codelineno-0-114"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-115" name="torsiontuner.data.load_pdb--source--__codelineno-0-115"></a>    <span class="n">coords_array</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">coords</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-116" name="torsiontuner.data.load_pdb--source--__codelineno-0-116"></a>    <span class="n">res_indices</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">RESIDUE_MAP</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">res_names</span><span class="p">])</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-117" name="torsiontuner.data.load_pdb--source--__codelineno-0-117"></a>    <span class="n">elements_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-118" name="torsiontuner.data.load_pdb--source--__codelineno-0-118"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-119" name="torsiontuner.data.load_pdb--source--__codelineno-0-119"></a>    <span class="c1"># Initial geometry for NeRF</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-120" name="torsiontuner.data.load_pdb--source--__codelineno-0-120"></a>    <span class="n">init_coords</span> <span class="o">=</span> <span class="n">coords_array</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-121" name="torsiontuner.data.load_pdb--source--__codelineno-0-121"></a>    <span class="n">lengths</span> <span class="o">=</span> <span class="n">compute_bond_lengths</span><span class="p">(</span><span class="n">coords_array</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-122" name="torsiontuner.data.load_pdb--source--__codelineno-0-122"></a>    <span class="n">angles</span> <span class="o">=</span> <span class="n">compute_bond_angles</span><span class="p">(</span><span class="n">coords_array</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-123" name="torsiontuner.data.load_pdb--source--__codelineno-0-123"></a>    <span class="n">dihedrals</span> <span class="o">=</span> <span class="n">compute_dihedrals</span><span class="p">(</span><span class="n">coords_array</span><span class="p">)</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-124" name="torsiontuner.data.load_pdb--source--__codelineno-0-124"></a>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-125" name="torsiontuner.data.load_pdb--source--__codelineno-0-125"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-126" name="torsiontuner.data.load_pdb--source--__codelineno-0-126"></a>        <span class="s2">"coords"</span><span class="p">:</span> <span class="n">coords_array</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-127" name="torsiontuner.data.load_pdb--source--__codelineno-0-127"></a>        <span class="s2">"res_indices"</span><span class="p">:</span> <span class="n">res_indices</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-128" name="torsiontuner.data.load_pdb--source--__codelineno-0-128"></a>        <span class="s2">"res_ids"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">res_ids</span><span class="p">),</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-129" name="torsiontuner.data.load_pdb--source--__codelineno-0-129"></a>        <span class="s2">"chain_id"</span><span class="p">:</span> <span class="n">chain</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-130" name="torsiontuner.data.load_pdb--source--__codelineno-0-130"></a>        <span class="s2">"elements"</span><span class="p">:</span> <span class="n">elements_array</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-131" name="torsiontuner.data.load_pdb--source--__codelineno-0-131"></a>        <span class="s2">"init_coords"</span><span class="p">:</span> <span class="n">init_coords</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-132" name="torsiontuner.data.load_pdb--source--__codelineno-0-132"></a>        <span class="s2">"lengths"</span><span class="p">:</span> <span class="n">lengths</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-133" name="torsiontuner.data.load_pdb--source--__codelineno-0-133"></a>        <span class="s2">"angles"</span><span class="p">:</span> <span class="n">angles</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-134" name="torsiontuner.data.load_pdb--source--__codelineno-0-134"></a>        <span class="s2">"dihedrals"</span><span class="p">:</span> <span class="n">dihedrals</span><span class="p">,</span>
+<a id="torsiontuner.data.load_pdb--source--__codelineno-0-135" name="torsiontuner.data.load_pdb--source--__codelineno-0-135"></a>    <span class="p">}</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
