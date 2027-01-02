@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `ramachandran_penalty` measures the distance to each favored region the short way round the
+  circle. Torsions are periodic, but the distances were linear, so a residue at psi = -175 deg read
+  as 310 deg from the beta-strand center at +135 deg instead of 50 deg: its penalty was 6.23 rather
+  than 0.78, and the gradient pushed it across the whole Ramachandran plot. Angles inside the
+  regions are unaffected. `predict_ca_shifts` in diff-biophys already wrapped its angle differences;
+  the regularizer now matches.
 - The refined structure keeps the starting model's chain ID and residue numbering. It was written
   out as chain A renumbered from 1, which broke comparison against data keyed by residue number.
 - `load_pdb` groups residues by chain ID, residue ID and insertion code, in file order, instead of

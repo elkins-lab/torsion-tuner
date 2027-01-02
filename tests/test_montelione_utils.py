@@ -56,3 +56,45 @@ def test_ramachandran_penalty_gradient_is_finite_at_region_center() -> None:
         angles = jnp.array([[center[0]], [center[1]]])
         grads = grad_fn(angles)
         assert jnp.all(jnp.isfinite(grads)), f"non-finite gradient at {center}: {grads}"
+
+
+def test_ramachandran_penalty_is_periodic() -> None:
+    """
+    Adding a full turn to phi or psi must not change the penalty.
+
+    Distances to the region centers were measured linearly, so an angle just
+    below +pi read as nearly 2*pi away from a center just above -pi even though
+    the two are neighbours on the circle.
+    """
+    phi = jnp.array([-2.0, 0.4, 3.0])
+    psi = jnp.array([2.3, -1.2, -3.1])
+
+    base = ramachandran_penalty(phi, psi)
+    assert jnp.allclose(base, ramachandran_penalty(phi + 2 * jnp.pi, psi), atol=1e-5)
+    assert jnp.allclose(base, ramachandran_penalty(phi, psi - 2 * jnp.pi), atol=1e-5)
+
+
+def test_ramachandran_penalty_wraps_near_pi() -> None:
+    """
+    A psi of -175 deg is 50 deg from the beta-strand center at +135 deg, so it
+    should score close to a psi of +175 deg, which is 40 deg from it.
+    """
+    phi = jnp.array([-2.09])  # beta-strand phi
+    just_below_pi = ramachandran_penalty(phi, jnp.array([jnp.pi - 0.09]))  # +175 deg
+    just_above_minus_pi = ramachandran_penalty(phi, jnp.array([-jnp.pi + 0.09]))  # -175 deg
+
+    # Both sit a few tenths of a radian from the beta center, the short way round.
+    assert abs(float(just_below_pi) - float(just_above_minus_pi)) < 0.2
+
+    # And both are better than a genuinely disallowed psi the same linear
+    # distance from the center but not near the wrap.
+    disallowed = ramachandran_penalty(phi, jnp.array([0.0]))
+    assert just_above_minus_pi < disallowed
+
+
+def test_ramachandran_penalty_gradient_finite_at_wrap() -> None:
+    """Wrapping must not introduce a NaN gradient at the +/-pi boundary."""
+    grad_fn = jax.grad(lambda angles: ramachandran_penalty(angles[0], angles[1]))
+    for psi in (float(jnp.pi), -float(jnp.pi), 0.0):
+        grads = grad_fn(jnp.array([[-2.09], [psi]]))
+        assert jnp.all(jnp.isfinite(grads)), f"non-finite gradient at psi={psi}: {grads}"
