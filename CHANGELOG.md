@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results ([numpy/numpy#28681](https://github.com/numpy/numpy/issues/28681)).
 
 ### Added
+- `requires-python = ">=3.10"`. The package uses PEP 604 unions in annotations that are evaluated at
+  import (`Config | None`), so installing on 3.9 failed at import instead of at install time. Also
+  added the missing 3.13 and 3.14 classifiers, both of which CI tests.
 - `load_pdb` returns `res_ids` (the residue numbers kept, in order) and `chain_id`, so experimental
   data keyed by residue number can be mapped without assuming contiguous numbering from 1.
 
