@@ -968,8 +968,8 @@
 <td>16238</td>
 <td>100 (17)</td>
 <td>0.427 ppm</td>
-<td>0.251 ppm</td>
-<td>−41%</td>
+<td>0.248 ppm</td>
+<td>−42%</td>
 </tr>
 <tr>
 <td>2RN7 (mixed α/β)</td>
@@ -984,10 +984,11 @@
 <blockquote>
 <p>¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.7 ppm);
 see the roadmap for details.</p>
-<p>² Re-measured on 2027-01-02 after the φ/ψ residue-pairing fix (#5), single seed
-(<code>PRNGKey(42)</code>, n=1). The figures published before that fix (2KHD 0.430 → 0.287 ppm, −33%;
-2RN7 initial 1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are
-superseded by the values above.</p>
+<p>² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5) and again after the
+Ramachandran periodicity fix (#12); single seed (<code>PRNGKey(42)</code>, n=1). Repeat runs of the same
+commit differ by about 0.001 ppm in the final figure, so the third decimal is not meaningful.
+The figures published before the pairing fix (2KHD 0.430 → 0.287 ppm, −33%; 2RN7 initial
+1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are superseded.</p>
 </blockquote>
 <p>For the full validation plan, benchmark methodology, and status of each item see
 <strong><a href="VALIDATION_ROADMAP/">docs/VALIDATION_ROADMAP.md</a></strong>.</p>
