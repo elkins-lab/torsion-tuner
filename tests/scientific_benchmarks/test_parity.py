@@ -93,7 +93,10 @@ def _torsiontuner_ca(pdb_path: str) -> dict[int, float]:
     phi, psi = extract_phi_psi(data["dihedrals"])
     rc = get_residue_rc_shifts(data["res_indices"][1:-1])
     tt_all = np.array(predict_ca_shifts(phi, psi, rc))
-    return {i + 2: float(tt_all[i]) for i in range(len(tt_all))}
+    # Element j is the residue at chain position j + 1; key by its PDB number
+    # rather than assuming the chain is numbered from 1.
+    res_ids = data["res_ids"]
+    return {int(res_ids[j + 1]): float(tt_all[j]) for j in range(len(tt_all))}
 
 
 def _compare(

@@ -4,7 +4,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from torsiontuner.data import load_pdb
-from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
+from torsiontuner.kinematics import extract_phi_psi, map_res_ids_to_phi_psi, rebuild_backbone
 
 
 def test_kinematics_reconstruction() -> None:
@@ -57,6 +57,63 @@ def test_phi_psi_pairing_matches_biotite() -> None:
     # Element j is residue j + 2 (1-indexed), i.e. reference index j + 1.
     np.testing.assert_allclose(np.asarray(phi), phi_ref[1 : n_residues - 1], atol=1e-4)
     np.testing.assert_allclose(np.asarray(psi), psi_ref[1 : n_residues - 1], atol=1e-4)
+
+
+def test_map_res_ids_contiguous_numbering() -> None:
+    """With a chain numbered from 1, the mapping matches the old `number - 2`."""
+    res_ids = np.arange(1, 11)
+    positions, valid = map_res_ids_to_phi_psi(res_ids, np.arange(1, 11))
+
+    # Residues 2..9 have both angles; 1 and 10 are the termini.
+    assert list(np.arange(1, 11)[valid]) == list(range(2, 10))
+    assert list(positions[valid]) == list(range(8))
+
+
+def test_map_res_ids_offset_numbering() -> None:
+    """A chain numbered from 101: arithmetic on the residue number is nonsense here."""
+    res_ids = np.arange(101, 111)
+    targets = np.array([101, 105, 110, 999])
+    positions, valid = map_res_ids_to_phi_psi(res_ids, targets)
+
+    # 101 is the first residue, 110 the last, 999 is absent.
+    assert list(targets[valid]) == [105]
+    assert list(positions[valid]) == [3]
+
+
+def test_map_res_ids_with_gaps() -> None:
+    """Numbering with a gap: positions follow the chain, not the numbers."""
+    res_ids = np.array([1, 2, 5, 6, 7])
+    targets = np.array([2, 5, 6, 7])
+    positions, valid = map_res_ids_to_phi_psi(res_ids, targets)
+
+    assert list(targets[valid]) == [2, 5, 6]  # 7 is the last residue
+    assert list(positions[valid]) == [0, 1, 2]
+    # The arithmetic this replaces would have indexed 0, 3, 4, 5.
+    assert list(targets - 2) != list(positions)
+
+
+def test_map_res_ids_duplicate_numbers() -> None:
+    """Insertion codes repeat a residue number; the first occurrence wins."""
+    res_ids = np.array([51, 52, 52, 53])
+    positions, valid = map_res_ids_to_phi_psi(res_ids, np.array([52]))
+
+    assert list(valid) == [True]
+    assert list(positions[valid]) == [0]  # chain position 1 -> phi/psi index 0
+
+
+def test_map_res_ids_alignment_matches_loaded_chain() -> None:
+    """End to end on the test helix: every interior residue resolves."""
+    data = load_pdb("test_helix.pdb")
+    res_ids = data["res_ids"]
+    phi, psi = extract_phi_psi(data["dihedrals"])
+
+    positions, valid = map_res_ids_to_phi_psi(res_ids, res_ids)
+
+    assert int(valid.sum()) == len(res_ids) - 2 == phi.shape[0]
+    # Every resolved position is a real index into the phi/psi arrays.
+    assert positions[valid].min() == 0
+    assert positions[valid].max() == phi.shape[0] - 1
+    assert psi.shape[0] == phi.shape[0]
 
 
 if __name__ == "__main__":

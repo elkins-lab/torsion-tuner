@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results ([numpy/numpy#28681](https://github.com/numpy/numpy/issues/28681)).
 
 ### Added
+- `torsiontuner.kinematics.map_res_ids_to_phi_psi` resolves PDB residue numbers against the residues
+  actually loaded, returning positions into the phi/psi arrays plus a validity mask. The benchmarks
+  mapped residue number to array position as `number - 2`, which is right only for a chain numbered
+  contiguously from 1 and silently misaligns experimental data for any other numbering.
 - `train()` takes `pdb_path`, `output_path` and `chain` instead of hardcoding `test_helix.pdb` and
   `refined_helix.pdb` relative to the working directory. `output_path=None` returns the trained
   model without writing a file. `python -m torsiontuner.train` gained `--pdb`, `--output`,
