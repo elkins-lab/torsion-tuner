@@ -153,6 +153,28 @@ def test_load_pdb_preserves_file_order(tmp_path: Any) -> None:
     assert list(data["res_ids"]) == [9, 3, 7]
 
 
+def test_load_pdb_without_backbone_atoms(tmp_path: Any) -> None:
+    """A file holding no N/CA/C atom at all is an error, not an empty structure."""
+    import biotite.structure as stripe
+    import biotite.structure.io.pdb as pdb
+
+    atoms = [
+        stripe.Atom(
+            coord=[0, 0, 0], chain_id="A", res_id=1, res_name="ALA", atom_name="CB", element="C"
+        ),
+        stripe.Atom(
+            coord=[1, 1, 1], chain_id="A", res_id=1, res_name="ALA", atom_name="O", element="O"
+        ),
+    ]
+    file_path = str(tmp_path / "sidechain_only.pdb")
+    pdb_file = pdb.PDBFile()
+    pdb_file.set_structure(stripe.array(atoms))
+    pdb_file.write(file_path)
+
+    with pytest.raises(ValueError, match="no N, CA or C backbone atoms"):
+        load_pdb(file_path)
+
+
 def test_load_pdb_no_complete_residue(tmp_path: Any) -> None:
     """A chain without a single complete N/CA/C residue is an error, not empty arrays."""
     import biotite.structure as stripe
