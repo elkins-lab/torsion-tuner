@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Refinement is verified never to move a peptide bond** (VALIDATION_ROADMAP section 1.3).
+  `rebuild_backbone` writes the predicted deltas only at the phi and psi indices, so omega should
+  come out bit-for-bit unchanged; that was assumed but never enforced, and an off-by-one in the
+  mapping would have distorted every bond in the chain with nothing in the loss to notice. Both
+  benchmarks now assert it on every seed, `train()` raises if a bond moves, and
+  `test_rebuild_backbone_never_moves_a_peptide_bond` drives it with deltas of +/-1.5 rad -- past
+  the model's own bound -- while also asserting phi and psi did move, so the check is not vacuous.
+- `extract_omega`, `omega_deviations_deg`, `find_nonplanar_omega` and `describe_nonplanar_omega`
+  in `kinematics.py`, with nine unit tests. Deviations are measured the short way round the
+  circle, so +179 deg and -179 deg both read as 1 deg from trans, and a cis bond is accepted only
+  where the following residue is a proline when residue types are supplied.
+- **The bundled AlphaFold models are not as planar as assumed**, which the section 1.3 check
+  surfaced. 2KHD has 16 of 99 peptide bonds more than 15 deg from planar, the worst at 78.7 deg;
+  2RN7 has one, at 19.4 deg. The bond lengths are textbook (C-N 1.333 +/- 0.004 A), and every
+  offender falls in a region with pLDDT below 70 (correlation -0.69 on 2KHD between a bond's lower
+  pLDDT and its deviation). Where AlphaFold is confident the worst is 10.2 deg. Because refinement
+  preserves these bonds exactly, a refined structure inherits them; `train()` warns and names the
+  residues, and `docs/limitations.md` records it. The blanket "+/-15 deg" assertion the roadmap
+  specified is therefore not asserted -- it would have failed on the input before refinement ran.
 - **Both NESG benchmarks run across five seeds** (42, 0, 1, 2, 3) and report mean +/- SD with a
   one-sided signed-rank test and t-test, as VALIDATION_ROADMAP section 2.3 asks. Every figure
   published before this was a single draw from a distribution. Both targets improve on **5/5

@@ -13,7 +13,15 @@ from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 from diff_biophys.saxs import debye_saxs
 
 from torsiontuner.data import RESIDUE_TYPES, get_graph_features, load_pdb
-from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
+from torsiontuner.kinematics import (
+    OMEGA_TOLERANCE_DEG,
+    describe_nonplanar_omega,
+    extract_omega,
+    extract_phi_psi,
+    find_nonplanar_omega,
+    omega_deviations_deg,
+    rebuild_backbone,
+)
 from torsiontuner.model import DEFAULT_MAX_DELTA, FineTunerGNN
 from torsiontuner.montelione_utils import (
     get_residue_rc_shifts,
@@ -236,13 +244,53 @@ def train(
 
     # Save final structure
     final_deltas = model(node_features, adj, edge_features)
-    final_coords, _ = rebuild_backbone(
+    final_coords, final_dihedrals = rebuild_backbone(
         data["init_coords"],
         data["lengths"],
         data["angles"],
         data["dihedrals"],
         final_deltas,
     )
+
+    # Omega integrity (VALIDATION_ROADMAP section 1.3). Two separate things are
+    # worth checking, and only the first is ours to guarantee.
+    #
+    # First: refinement must not touch the peptide bonds at all. `rebuild_backbone`
+    # adds the predicted deltas only at the phi and psi indices, so omega should
+    # come out bit-for-bit unchanged; if it does not, the index mapping is wrong
+    # and the structure is being distorted in a way the loss cannot see. That is a
+    # bug in this package, so it raises.
+    omega_before = np.asarray(extract_omega(data["dihedrals"]), dtype=float)
+    omega_after = np.asarray(extract_omega(final_dihedrals), dtype=float)
+    omega_shift = np.degrees(np.abs(omega_after - omega_before))
+    if omega_shift.max() > 1e-6:
+        worst = int(np.argmax(omega_shift))
+        raise RuntimeError(
+            "refinement modified a peptide bond, which it must never do: omega of "
+            f"residue {worst + 1} moved by {omega_shift[worst]:.4g} deg. The phi/psi "
+            "index mapping in rebuild_backbone is wrong."
+        )
+
+    # Second: whether the bonds are planar at all is a property of the starting
+    # model, which this package preserves rather than fixes. A warning is the
+    # honest response -- refusing to write the structure out would discard work
+    # over a defect in the input. Note that AlphaFold models are often
+    # non-planar in their low-confidence regions.
+    offenders = find_nonplanar_omega(final_dihedrals, data["res_indices"])
+    deviations = omega_deviations_deg(final_dihedrals)
+    if offenders:
+        print(
+            f"Warning: {len(offenders)} of {len(deviations)} peptide bonds in "
+            f"{pdb_path} sit more than {OMEGA_TOLERANCE_DEG:.0f} deg from planar, "
+            f"worst {deviations.max():.1f} deg. Refinement preserves omega exactly, "
+            f"so this comes from the starting model: "
+            f"{describe_nonplanar_omega(offenders)}."
+        )
+    else:
+        print(
+            f"Peptide bonds: all {len(deviations)} planar within "
+            f"{OMEGA_TOLERANCE_DEG:.0f} deg (worst {deviations.max():.1f} deg)."
+        )
 
     # Create Biotite structure from final_coords, keeping the chain ID and
     # residue numbering of the starting model so the refined structure can still

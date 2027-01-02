@@ -18,6 +18,7 @@
 | 2027-01-02 | Fix Ramachandran periodicity | `82ab5b5` (#12) | Distances to the favored regions were linear, not round the circle; a residue at psi = -175 deg scored 6.23 instead of 0.78. 2KHD improvement now −42%; 2RN7 convergence check recalibrated, since the old 80% bar was measured against a step-0 loss the bug inflated |
 | 2027-01-02 | Bound the torsion deltas; mean aggregation | `0c33054` (#20) | The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; `max_delta * tanh` with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps `tanh` out of saturation. Benchmarks run to convergence: 2KHD −48%, and **2RN7 improves for the first time** (1.671 → 1.519 ppm) |
 | 2027-01-02 | Seed averaging (§2.3) | pending | Both benchmarks run across five seeds and report mean +/- SD with a one-sided signed-rank and t-test. Both targets improve on 5/5 seeds: 2KHD -47.8% +/- 0.1%, 2RN7 -9.0% +/- 0.2%. 2RN7's improvement is now asserted rather than informational |
+| 2027-01-02 | Omega angle integrity (§1.3) | pending | Refinement is now verified never to move a peptide bond: both benchmarks assert omega is bit-for-bit unchanged on every seed, and `train()` raises if one moves. The +/-15 deg planarity assertion the section specified cannot pass on the bundled inputs -- 2KHD has 16 of 99 bonds beyond it, all in pLDDT < 70 regions -- so planarity is measured and reported instead, and documented in limitations.md |
 
 ---
 
@@ -120,9 +121,9 @@ Agreement within 5% at q < 0.15 Å⁻¹. Document the breakdown at higher q.
 
 ---
 
-#### 1.3 Omega Angle Integrity Check
+#### 1.3 Omega Angle Integrity Check ✅ Done
 
-**What to do:**
+**What was asked for:**
 After refinement, assert that all ω (omega) dihedral angles remain
 within ±15° of 180° (trans) or ±15° of 0° (cis-Pro). Add this as a
 post-refinement assertion in both `train.py` and the benchmark tests.
@@ -132,7 +133,44 @@ The index mapping in `kinematics.py` assumes ω is never modified, but
 there is no enforcement. A distorted peptide bond would be unphysical
 and invisible to the current loss function.
 
-**Code change:** ~10 lines in `kinematics.py` or `train.py`.
+**What was done, and why it differs.** The ±15° assertion as specified
+**cannot pass on the bundled inputs**: the 2KHD AlphaFold starting model has
+16 of 99 peptide bonds beyond 15°, the worst at 78.7°, so the benchmark would
+have gone red on its input before refinement ran. The bonds are genuine — the
+C–N lengths are 1.333 ± 0.004 Å — and every offender lies in a region with
+**pLDDT < 70** (correlation between a bond's lower pLDDT and its deviation:
+−0.69 on 2KHD; 2RN7 has a single offender at 19.4°). Where AlphaFold is
+confident the worst deviation is 10.2° on 2KHD and 7.2° on 2RN7, inside the
+tolerance as expected.
+
+So planarity is *measured and reported*, not asserted, and what is asserted is
+the invariant the section was really reaching for:
+
+1. **Refinement never moves a peptide bond.** Both benchmarks assert that every
+   ω comes out bit-for-bit unchanged, on every seed (tolerance 1e-6°), and
+   `train()` raises `RuntimeError` if one moves. This is the direct test of "the
+   index mapping assumes ω is never modified": `rebuild_backbone` writes deltas
+   at indices 0,3,6,… (ψ) and 2,5,8,… (φ), while ω sits at 1,4,7,…, so an
+   off-by-one would distort every bond in the chain silently.
+   `test_rebuild_backbone_never_moves_a_peptide_bond` drives that with deltas of
+   ±1.5 rad, well past the model's own bound, and also asserts φ and ψ *did*
+   move so the check is not vacuous.
+2. **Planarity is reported with the residues named.** `train()` prints a warning
+   listing the offending residues, since a non-planar bond in the output comes
+   from the input and refusing to write the structure would discard the run over
+   a defect this package does not introduce.
+3. **cis is accepted only before a proline** when residue types are supplied.
+   A cis bond elsewhere is vanishingly rare and far more likely a distortion, so
+   the blanket "within ±15° of 0°" allowance in the original specification would
+   have let a 180° error through at any position.
+
+**Also surfaced:** the bundled models' non-planarity is now documented in
+`docs/limitations.md`, with the advice to check ω in low-confidence regions of
+any input before trusting a refined structure there. It was previously invisible.
+
+**Code change:** `extract_omega`, `omega_deviations_deg`, `find_nonplanar_omega`
+and `describe_nonplanar_omega` in `kinematics.py`; checks in `train.py` and both
+benchmarks; 9 unit tests.
 
 ---
 
@@ -416,7 +454,7 @@ easier to follow.
 
 | # | Task | Effort | Scientific Impact | Status |
 |---|------|--------|------------------|--------|
-| 1 | Omega angle integrity check | 1 day | Closes a known gap in the kinematics | ⬜ |
+| 1 | Omega angle integrity check | 1 day | Closes a known gap in the kinematics | ✅ Done (§1.3) |
 | 2 | Predictor parity — synth-nmr reference | 2–3 days | Quantifies the #1 approximation | ✅ Done (`a858e30`) |
 | 3 | CRYSOL/FoXS SAXS parity | 2–3 days | Quantifies the #2 approximation | ⬜ |
 | 4 | Known Limitations doc | 1 day | Essential for honest use | ⬜ |
@@ -431,7 +469,9 @@ easier to follow.
 | 13 | Tutorial notebook | 2 days | User adoption | ⬜ |
 | 14 | API reference + methodology doc | 3 days | Long-term maintainability | ⬜ |
 
-> **Next recommended step:** §1.3 Omega angle integrity check (1 day, closes a
-> known kinematics gap with ~10 lines of code) or §2.1 expansion to additional
-> NESG targets (prioritise targets where the AlphaFold model has initial CSRMSD
-> > 1 ppm, where the Gaussian predictor has actionable gradient signal).
+> **Next recommended step:** §2.1 expansion to additional NESG targets
+> (prioritise targets where the AlphaFold model has initial CSRMSD > 1 ppm,
+> where the Gaussian predictor has actionable gradient signal). With §1.3 and
+> §2.3 done, the binding constraint on every published figure is that it rests
+> on two targets: more seeds per target no longer adds anything, and more
+> targets is what the success criterion in §2.1 needs.

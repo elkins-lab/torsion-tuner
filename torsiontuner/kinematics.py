@@ -2,6 +2,8 @@ import jax.numpy as jnp
 import numpy as np
 from diff_biophys.geometry import chain_nerf
 
+from torsiontuner.data import RESIDUE_MAP
+
 # Layout of the backbone dihedral array produced by ``compute_dihedrals`` on an
 # (N, CA, C) x N_residues coordinate array. Dihedral k spans atoms k..k+3, so:
 #
@@ -72,6 +74,110 @@ def map_res_ids_to_phi_psi(
     # phi/psi cover residues 2..N-1, i.e. chain positions 1..N-2.
     valid = (chain_positions >= 1) & (chain_positions <= len(res_ids) - 2)
     return chain_positions - 1, valid
+
+
+# Peptide bonds are planar: omega sits at 180 deg (trans) or, almost only before
+# a proline, at 0 deg (cis). 15 deg is the tolerance VALIDATION_ROADMAP section
+# 1.3 asks for, and is roughly where surveys of high-resolution structures place
+# the tail of the trans distribution (standard deviation around 6 deg).
+OMEGA_TOLERANCE_DEG = 15.0
+
+
+def extract_omega(dihedrals: jnp.ndarray) -> jnp.ndarray:
+    """
+    Extract the peptide-bond dihedrals from a backbone dihedral array.
+
+    Element ``j`` is omega of residue ``j + 1`` (1-indexed): the bond joining
+    residue ``j + 1`` to residue ``j + 2``. The last residue has no following
+    peptide bond, so the array covers residues 1..N-1.
+
+    Args:
+        dihedrals: (3 * N_residues - 3,) backbone dihedrals in radians, ordered
+            as produced by ``diff_biophys.geometry.compute_dihedrals``.
+
+    Returns:
+        (N_residues - 1,) omega angles in radians.
+    """
+    omega: jnp.ndarray = dihedrals[1::3]
+    return omega
+
+
+def omega_deviations_deg(dihedrals: jnp.ndarray) -> np.ndarray:
+    """
+    Measure how far each peptide bond is from planarity, in degrees.
+
+    Both planar states count: the deviation reported is the distance to the
+    nearer of trans (180 deg) and cis (0 deg), measured the short way round the
+    circle so that +179 deg and -179 deg both read as 1 deg from trans.
+
+    Args:
+        dihedrals: (3 * N_residues - 3,) backbone dihedrals in radians.
+
+    Returns:
+        (N_residues - 1,) deviations in degrees, each >= 0.
+    """
+    omega = np.asarray(extract_omega(dihedrals), dtype=float)
+
+    def wrap(x: np.ndarray) -> np.ndarray:
+        return np.asarray(x - 2.0 * np.pi * np.round(x / (2.0 * np.pi)))
+
+    from_trans = np.abs(wrap(omega - np.pi))
+    from_cis = np.abs(wrap(omega))
+    deviations: np.ndarray = np.degrees(np.minimum(from_trans, from_cis))
+    return deviations
+
+
+def find_nonplanar_omega(
+    dihedrals: jnp.ndarray,
+    res_indices: jnp.ndarray | np.ndarray | None = None,
+    tolerance_deg: float = OMEGA_TOLERANCE_DEG,
+) -> list[tuple[int, float, float]]:
+    """
+    List the peptide bonds that are not planar within a tolerance.
+
+    Args:
+        dihedrals: (3 * N_residues - 3,) backbone dihedrals in radians.
+        res_indices: Optional (N_residues,) residue type codes, as
+            :func:`torsiontuner.data.load_pdb` returns under ``res_indices``.
+            When given, a cis bond is accepted only where the *following*
+            residue is a proline, since a cis bond elsewhere is vanishingly
+            rare and far more likely to be a distortion. Without it both planar
+            states are accepted everywhere, which is the weaker check.
+        tolerance_deg: How far from planar a bond may sit, in degrees.
+
+    Returns:
+        One ``(residue_number, omega_deg, deviation_deg)`` per offending bond,
+        where ``residue_number`` is 1-indexed and names the residue the bond
+        starts at. Empty when every bond is planar.
+    """
+    omega_deg = np.degrees(np.asarray(extract_omega(dihedrals), dtype=float))
+    deviations = omega_deviations_deg(dihedrals)
+
+    if res_indices is not None:
+        # omega_j joins residue j+1 to residue j+2, so a cis bond is plausible
+        # only when residue j+2 -- the one the bond leads into -- is a proline.
+        codes = np.asarray(res_indices)
+        proline = RESIDUE_MAP["PRO"]
+        leads_into_proline = np.asarray(codes[1:] == proline)
+        # Recompute against trans alone wherever cis is not allowed.
+        omega_rad = np.asarray(extract_omega(dihedrals), dtype=float)
+        diff = omega_rad - np.pi
+        from_trans = np.degrees(np.abs(diff - 2.0 * np.pi * np.round(diff / (2.0 * np.pi))))
+        deviations = np.where(leads_into_proline, deviations, from_trans)
+
+    offenders = np.flatnonzero(deviations > tolerance_deg)
+    return [(int(j) + 1, float(omega_deg[j]), float(deviations[j])) for j in offenders]
+
+
+def describe_nonplanar_omega(offenders: list[tuple[int, float, float]]) -> str:
+    """Format :func:`find_nonplanar_omega` output for an error or a log line."""
+    shown = ", ".join(
+        f"residue {res} (omega {omega:.1f} deg, {dev:.1f} deg from planar)"
+        for res, omega, dev in offenders[:5]
+    )
+    if len(offenders) > 5:
+        shown += f", and {len(offenders) - 5} more"
+    return shown
 
 
 def rebuild_backbone(
