@@ -1,4 +1,5 @@
 import jax.numpy as jnp
+import numpy as np
 from diff_biophys.geometry import chain_nerf
 
 # Layout of the backbone dihedral array produced by ``compute_dihedrals`` on an
@@ -32,6 +33,45 @@ def extract_phi_psi(dihedrals: jnp.ndarray) -> tuple[jnp.ndarray, jnp.ndarray]:
     psi = dihedrals[3::3]  # psi_2 .. psi_{N-1}
     phi = dihedrals[2::3][: psi.shape[0]]  # phi_2 .. phi_{N-1}
     return phi, psi
+
+
+def map_res_ids_to_phi_psi(
+    res_ids: np.ndarray, target_res_ids: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Map PDB residue numbers onto positions in :func:`extract_phi_psi` output.
+
+    Experimental data (chemical shifts, for instance) is keyed by the residue
+    numbers written in the PDB, which need not start at 1 and need not be
+    contiguous. This resolves those numbers against the residues actually
+    loaded, rather than assuming ``position = residue_number - 2``.
+
+    If a residue number appears more than once in the chain, as with insertion
+    codes 52 and 52A, the first occurrence is used.
+
+    Args:
+        res_ids: (N_residues,) residue numbers of the loaded chain, in order,
+            as returned by :func:`torsiontuner.data.load_pdb` under ``res_ids``.
+        target_res_ids: (M,) residue numbers the experimental data refers to.
+
+    Returns:
+        A tuple ``(positions, valid)``, both of shape (M,). ``valid`` marks the
+        target residues that are present in the chain *and* have both phi and
+        psi defined, i.e. that are neither the first nor the last residue.
+        ``positions`` indexes the phi/psi arrays; only entries where ``valid``
+        is true are meaningful, so use ``positions[valid]``.
+    """
+    res_ids = np.asarray(res_ids)
+    target_res_ids = np.asarray(target_res_ids)
+
+    position_of: dict[int, int] = {}
+    for position, res_id in enumerate(res_ids):
+        position_of.setdefault(int(res_id), position)
+
+    chain_positions = np.array([position_of.get(int(r), -1) for r in target_res_ids], dtype=int)
+    # phi/psi cover residues 2..N-1, i.e. chain positions 1..N-2.
+    valid = (chain_positions >= 1) & (chain_positions <= len(res_ids) - 2)
+    return chain_positions - 1, valid
 
 
 def rebuild_backbone(

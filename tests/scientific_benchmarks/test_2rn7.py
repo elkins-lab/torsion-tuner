@@ -9,7 +9,7 @@ import pandas as pd
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
-from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
+from torsiontuner.kinematics import extract_phi_psi, map_res_ids_to_phi_psi, rebuild_backbone
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
 
@@ -80,15 +80,18 @@ def test_2rn7_benchmark() -> None:
     target_shifts = jnp.array(shift_data["shift"].values)
     rc_shifts_full = get_residue_rc_shifts(res_indices)
 
+    # Resolve BMRB residue numbers against the residues actually loaded, rather
+    # than assuming position = residue number - 2.
+    positions, valid = map_res_ids_to_phi_psi(data["res_ids"], target_res_ids)
+    matched_positions = positions[valid]
+    matched_targets = target_shifts[valid]
+    print(f"Alignment: {int(valid.sum())} of {len(target_res_ids)} BMRB shifts map onto torsions")
+
     def get_cs_rmsd(phi: Any, psi: Any) -> Any:
         """Compute CSRMSD against BMRB 11017 Cα shifts."""
-        # Residues 2..N-1: the residues for which both phi and psi exist.
-        rc_subset = rc_shifts_full[1:-1]
-        pred_shifts_all = predict_ca_shifts(phi, psi, rc_subset)
-        mapped_indices = target_res_ids - 2
-        valid_mask = (mapped_indices >= 0) & (mapped_indices < len(pred_shifts_all))
-        matched_preds = pred_shifts_all[mapped_indices[valid_mask]]
-        matched_targets = target_shifts[valid_mask]
+        # rc shift of the residue at chain position matched_positions + 1.
+        rc_subset = rc_shifts_full[matched_positions + 1]
+        matched_preds = predict_ca_shifts(phi[matched_positions], psi[matched_positions], rc_subset)
         return jnp.sqrt(jnp.mean((matched_preds - matched_targets) ** 2))
 
     phi_init, psi_init = extract_phi_psi(data["dihedrals"])
@@ -112,15 +115,12 @@ def test_2rn7_benchmark() -> None:
         )
         pred_phi, pred_psi = extract_phi_psi(updated_dihedrals)
 
-        rc_subset = rc_shifts_full[1:-1]
-        pred_shifts_all = predict_ca_shifts(pred_phi, pred_psi, rc_subset)
+        rc_subset = rc_shifts_full[matched_positions + 1]
+        matched_preds = predict_ca_shifts(
+            pred_phi[matched_positions], pred_psi[matched_positions], rc_subset
+        )
 
-        mapped_indices = target_res_ids - 2
-        valid_mask = (mapped_indices >= 0) & (mapped_indices < len(pred_shifts_all))
-        matched_preds = pred_shifts_all[mapped_indices[valid_mask]]
-        final_targets = target_shifts[valid_mask]
-
-        cs_loss = jnp.mean((matched_preds - final_targets) ** 2)
+        cs_loss = jnp.mean((matched_preds - matched_targets) ** 2)
         rama_loss = ramachandran_penalty(pred_phi, pred_psi)
         reg_loss = jnp.mean(deltas**2)
         return 1.0 * cs_loss + 0.1 * rama_loss + 0.01 * reg_loss

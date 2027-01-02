@@ -9,7 +9,7 @@ import pandas as pd
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
-from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
+from torsiontuner.kinematics import extract_phi_psi, map_res_ids_to_phi_psi, rebuild_backbone
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
 
@@ -28,20 +28,23 @@ def test_2khd_benchmark() -> None:
     node_features, adj, edge_features = get_graph_features(data)
     res_indices = data["res_indices"]
 
-    # 2. Align Experimental Data (Residues 4-20)
-    # Target shifts are for residues 4-20.
-    # extract_phi_psi returns matched phi/psi for residues 2..N-1, so element j
-    # is residue j + 2: residue 4 is index 2 and residue 20 is index 18.
+    # 2. Align Experimental Data (BMRB residues 4-20)
+    # Residue numbers are resolved against the residues actually loaded, rather
+    # than by arithmetic on the residue number.
+    target_res_ids = shift_data["residue"].to_numpy()
     target_shifts = jnp.array(shift_data["shift"].values)
     rc_shifts_full = get_residue_rc_shifts(res_indices)
 
-    # Helper to calculate CSRMSD on the 4-20 subset
+    positions, valid = map_res_ids_to_phi_psi(data["res_ids"], target_res_ids)
+    assert valid.all(), (
+        f"{int((~valid).sum())} of {len(target_res_ids)} BMRB residues are missing from the "
+        f"model or lack a phi/psi pair"
+    )
+    rc_subset = rc_shifts_full[positions + 1]
+
+    # Helper to calculate CSRMSD on the residues with experimental data
     def get_subset_cs_rmsd(phi: Any, psi: Any) -> Any:
-        # Slice for residues 4-20
-        phi_subset = phi[2:19]
-        psi_subset = psi[2:19]
-        rc_subset = rc_shifts_full[3:20]  # res_indices 3..19 (4th to 20th residue)
-        pred_shifts = predict_ca_shifts(phi_subset, psi_subset, rc_subset)
+        pred_shifts = predict_ca_shifts(phi[positions], psi[positions], rc_subset)
         return jnp.sqrt(jnp.mean((pred_shifts - target_shifts) ** 2))
 
     # Initial State
@@ -68,10 +71,7 @@ def test_2khd_benchmark() -> None:
         pred_phi, pred_psi = extract_phi_psi(updated_dihedrals)
 
         # Calculate CSRMSD on the subset we have data for
-        phi_subset = pred_phi[2:19]
-        psi_subset = pred_psi[2:19]
-        rc_subset = rc_shifts_full[3:20]
-        pred_shifts_subset = predict_ca_shifts(phi_subset, psi_subset, rc_subset)
+        pred_shifts_subset = predict_ca_shifts(pred_phi[positions], pred_psi[positions], rc_subset)
         cs_loss = jnp.mean((pred_shifts_subset - target_shifts) ** 2)
 
         # Structural regularity and small deltas
