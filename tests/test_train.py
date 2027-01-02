@@ -5,6 +5,7 @@ from typing import Any
 import biotite.structure as stripe
 import biotite.structure.io as stripeio
 import biotite.structure.io.pdb as pdb
+import pytest
 
 from torsiontuner.train import Config, main, train
 
@@ -104,3 +105,64 @@ def test_train_default_config(tmp_path: Any, monkeypatch: Any) -> None:
 
         model = train(None, pdb_path="test_helix.pdb", output_path=tmp_path / "default.pdb")
         assert model is not None
+
+
+def test_train_reports_planar_peptide_bonds(tmp_path: Any, capsys: Any) -> None:
+    """The idealised helix is planar, so train() says so rather than warning."""
+    train(Config(n_steps=1), pdb_path="test_helix.pdb", output_path=tmp_path / "refined.pdb")
+
+    out = capsys.readouterr().out
+    assert "Peptide bonds: all 19 planar within 15 deg" in out
+    assert "Warning" not in out
+
+
+def test_train_warns_about_a_non_planar_starting_model(tmp_path: Any, capsys: Any) -> None:
+    """A non-planar input is reported, not rejected.
+
+    2KHD's bundled AlphaFold model has 16 of 99 peptide bonds more than 15 deg
+    from planar, all of them in regions where AlphaFold reports pLDDT below 70.
+    Refinement preserves omega exactly, so the refined structure inherits them;
+    the run still produces a file, because the defect is in the input and
+    discarding the work would help nobody.
+    """
+    non_planar = os.path.join(
+        os.path.dirname(__file__), "scientific_benchmarks", "data", "2khd", "starting_model.pdb"
+    )
+    output = tmp_path / "refined.pdb"
+    train(Config(n_steps=1), pdb_path=non_planar, output_path=output)
+
+    out = capsys.readouterr().out
+    assert "Warning:" in out
+    assert "16 of 99 peptide bonds" in out
+    assert "more than 15 deg from planar" in out
+    # The worst offender is named, with its angle.
+    assert "residue 1 (omega" in out
+    assert "and 11 more" in out
+    # And the structure is still written.
+    assert output.exists()
+
+
+def test_train_raises_if_a_peptide_bond_moves(tmp_path: Any, monkeypatch: Any) -> None:
+    """The guard against a wrong phi/psi index mapping.
+
+    `rebuild_backbone` writes the predicted deltas only at the phi and psi
+    indices, so omega must come out unchanged. Nothing in the loss function
+    would notice if it did not, which is why train() checks. The only way to
+    reach the branch is to make the measurement disagree, so omega extraction is
+    patched to report a moved bond.
+    """
+    import torsiontuner.train as train_module
+
+    real_extract_omega = train_module.extract_omega
+    calls = {"n": 0}
+
+    def shifted(dihedrals: Any) -> Any:
+        calls["n"] += 1
+        omega = real_extract_omega(dihedrals)
+        # Shift only the second reading, so "before" and "after" disagree.
+        return omega if calls["n"] == 1 else omega + 0.1
+
+    monkeypatch.setattr(train_module, "extract_omega", shifted)
+
+    with pytest.raises(RuntimeError, match="refinement modified a peptide bond"):
+        train(Config(n_steps=1), pdb_path="test_helix.pdb", output_path=tmp_path / "refined.pdb")

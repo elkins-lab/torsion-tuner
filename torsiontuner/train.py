@@ -279,12 +279,16 @@ def train(
     offenders = find_nonplanar_omega(final_dihedrals, data["res_indices"])
     deviations = omega_deviations_deg(final_dihedrals)
     if offenders:
+        # Report the worst figure on the same basis the offenders were judged on:
+        # `find_nonplanar_omega` measures against trans alone away from prolines,
+        # while `omega_deviations_deg` takes the nearer of trans and cis, so the
+        # two disagree for a bond near cis and quoting both would mislead.
+        worst_deviation = max(deviation for _, _, deviation in offenders)
         print(
             f"Warning: {len(offenders)} of {len(deviations)} peptide bonds in "
             f"{pdb_path} sit more than {OMEGA_TOLERANCE_DEG:.0f} deg from planar, "
-            f"worst {deviations.max():.1f} deg. Refinement preserves omega exactly, "
-            f"so this comes from the starting model: "
-            f"{describe_nonplanar_omega(offenders)}."
+            f"worst {worst_deviation:.1f} deg. Refinement preserves omega exactly, so this "
+            f"comes from the starting model: {describe_nonplanar_omega(offenders)}."
         )
     elif len(deviations):
         print(
