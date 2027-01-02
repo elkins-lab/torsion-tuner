@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- The refined structure keeps the starting model's chain ID and residue numbering. It was written
+  out as chain A renumbered from 1, which broke comparison against data keyed by residue number.
 - `load_pdb` groups residues by chain ID, residue ID and insertion code, in file order, instead of
   by residue ID alone. Previously residue 5 of chain A and residue 5 of chain B were merged into one
   group, which then failed the "exactly one N, CA and C" check and was dropped without a word;
@@ -42,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results ([numpy/numpy#28681](https://github.com/numpy/numpy/issues/28681)).
 
 ### Added
+- `train()` takes `pdb_path`, `output_path` and `chain` instead of hardcoding `test_helix.pdb` and
+  `refined_helix.pdb` relative to the working directory. `output_path=None` returns the trained
+  model without writing a file. `python -m torsiontuner.train` gained `--pdb`, `--output`,
+  `--chain` and `--steps`; both paths keep their former defaults, so the documented command still
+  works unchanged.
 - `requires-python = ">=3.10"`. The package uses PEP 604 unions in annotations that are evaluated at
   import (`Config | None`), so installing on 3.9 failed at import instead of at install time. Also
   added the missing 3.13 and 3.14 classifiers, both of which CI tests.

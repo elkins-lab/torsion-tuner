@@ -49,7 +49,7 @@ pip install -e .
 synth-pdb --length 20 --conformation alpha --output test_helix.pdb
 
 # Run the refinement pipeline
-python -m torsiontuner.train
+python -m torsiontuner.train --pdb test_helix.pdb --output refined_helix.pdb
 ```
 
 ---

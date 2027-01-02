@@ -1,8 +1,13 @@
+import argparse
 from dataclasses import dataclass
+from pathlib import Path
 
+import biotite.structure as stripe
+import biotite.structure.io.pdb as pdb
 import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
+import numpy as np
 import optax
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 from diff_biophys.saxs import debye_saxs
@@ -15,6 +20,9 @@ from torsiontuner.montelione_utils import (
     montelione_loss,
     ramachandran_penalty,
 )
+
+DEFAULT_PDB_PATH = "test_helix.pdb"
+DEFAULT_OUTPUT_PATH = "refined_helix.pdb"
 
 
 @dataclass
@@ -46,7 +54,12 @@ class Config:
     saxs_q_points: int = 50
 
 
-def train(config: Config | None = None) -> "FineTunerGNN":
+def train(
+    config: Config | None = None,
+    pdb_path: str | Path = DEFAULT_PDB_PATH,
+    output_path: str | Path | None = DEFAULT_OUTPUT_PATH,
+    chain: str | None = None,
+) -> "FineTunerGNN":
     """
     Execute the structural refinement training loop.
 
@@ -56,6 +69,10 @@ def train(config: Config | None = None) -> "FineTunerGNN":
 
     Args:
         config: A Config instance containing hyperparameters.
+        pdb_path: Starting structure to refine.
+        output_path: Where to write the refined structure; pass None to return
+            the trained model without writing a file.
+        chain: Chain ID to refine, for a structure holding more than one chain.
 
     Returns:
         The trained FineTunerGNN model.
@@ -63,7 +80,7 @@ def train(config: Config | None = None) -> "FineTunerGNN":
     if config is None:
         config = Config()
     # 1. Load data
-    data = load_pdb("test_helix.pdb")
+    data = load_pdb(str(pdb_path), chain=chain)
     node_features, adj, edge_features = get_graph_features(data)
     res_indices = data["res_indices"]
 
@@ -211,6 +228,9 @@ def train(config: Config | None = None) -> "FineTunerGNN":
 
     print("Training complete.")
 
+    if output_path is None:
+        return model
+
     # Save final structure
     final_deltas = model(node_features, adj, edge_features)
     final_coords, _ = rebuild_backbone(
@@ -221,15 +241,15 @@ def train(config: Config | None = None) -> "FineTunerGNN":
         final_deltas,
     )
 
-    import biotite.structure as stripe
-    import biotite.structure.io.pdb as pdb
-    import numpy as np
-
-    # Create Biotite structure from final_coords
+    # Create Biotite structure from final_coords, keeping the chain ID and
+    # residue numbering of the starting model so the refined structure can still
+    # be compared against data keyed by residue number.
     atoms = []
     res_indices = data["res_indices"]
+    res_ids = data["res_ids"]
+    chain_id = data["chain_id"] or "A"
     # We need to map residue indices back to names for the PDB
-    idx_to_res = {i: name for i, name in enumerate(RESIDUE_TYPES)}  # noqa: C416
+    idx_to_res = dict(enumerate(RESIDUE_TYPES))
 
     for i in range(len(res_indices)):
         res_name = idx_to_res.get(int(res_indices[i]), "ALA")
@@ -237,8 +257,8 @@ def train(config: Config | None = None) -> "FineTunerGNN":
             idx = i * 3 + j
             atom = stripe.Atom(
                 coord=np.array(final_coords[idx]),
-                chain_id="A",
-                res_id=i + 1,
+                chain_id=chain_id,
+                res_id=int(res_ids[i]),
                 res_name=res_name,
                 atom_name=name,
                 element="C" if name != "N" else "N",
@@ -248,11 +268,39 @@ def train(config: Config | None = None) -> "FineTunerGNN":
     final_struct = stripe.array(atoms)
     pdb_file = pdb.PDBFile()
     pdb_file.set_structure(final_struct)
-    pdb_file.write("refined_helix.pdb")
-    print("Saved refined_helix.pdb")
+    pdb_file.write(str(output_path))
+    print(f"Saved {output_path}")
 
     return model
 
 
+def main() -> None:
+    """Command line entry point: `python -m torsiontuner.train`."""
+    parser = argparse.ArgumentParser(
+        description="Refine a protein backbone against simulated SAXS and NMR data."
+    )
+    parser.add_argument(
+        "--pdb", default=DEFAULT_PDB_PATH, help=f"starting structure (default: {DEFAULT_PDB_PATH})"
+    )
+    parser.add_argument(
+        "--output",
+        default=DEFAULT_OUTPUT_PATH,
+        help=f"where to write the refined structure (default: {DEFAULT_OUTPUT_PATH})",
+    )
+    parser.add_argument(
+        "--chain", default=None, help="chain ID to refine, for a multi-chain structure"
+    )
+    parser.add_argument(
+        "--steps", type=int, default=None, help="number of training steps (overrides the default)"
+    )
+    args = parser.parse_args()
+
+    config = Config()
+    if args.steps is not None:
+        config.n_steps = args.steps
+
+    train(config, pdb_path=args.pdb, output_path=args.output, chain=args.chain)
+
+
 if __name__ == "__main__":
-    train()
+    main()
