@@ -8,6 +8,23 @@ from torsiontuner.data import RESIDUE_TYPES
 _RC_ARRAY = jnp.array([RANDOM_COIL_CA[res] for res in RESIDUE_TYPES])
 
 
+def _angle_difference(angle: jnp.ndarray, center: float) -> jnp.ndarray:
+    """
+    Signed difference ``angle - center``, wrapped to [-pi, pi].
+
+    Torsion angles are periodic: without wrapping, an angle just below +pi reads
+    as nearly 2*pi away from a center just above -pi, though the two are
+    neighbours on the circle. Matches the wrapping in
+    ``diff_biophys.nmr.chemical_shifts``.
+
+    The gradient with respect to ``angle`` is 1 almost everywhere, since
+    ``jnp.round`` is locally constant, so wrapping adds no gradient hazard.
+    """
+    diff = angle - center
+    wrapped: jnp.ndarray = diff - 2.0 * jnp.pi * jnp.round(diff / (2.0 * jnp.pi))
+    return wrapped
+
+
 def get_residue_rc_shifts(res_indices: jnp.ndarray) -> jnp.ndarray:
     """Map residue indices to their random coil CA shifts."""
     # Use JAX indexing instead of list comprehension
@@ -50,6 +67,10 @@ def ramachandran_penalty(phi: jnp.ndarray, psi: jnp.ndarray) -> jnp.ndarray:
     structural rigidity computed by graph-theoretic rigidity theory
     (FIRST algorithm); it cannot be computed from torsion angles alone.
 
+    Torsion angles are periodic, so distances to the region centers are measured
+    the short way round the circle: a psi of -175 deg lies 50 deg from the
+    beta-strand center at +135 deg, not 310 deg from it.
+
     Args:
         phi: (N,) backbone phi angles in radians.
         psi: (N,) backbone psi angles in radians.
@@ -60,13 +81,13 @@ def ramachandran_penalty(phi: jnp.ndarray, psi: jnp.ndarray) -> jnp.ndarray:
     # Squared distances to each favored region. These are computed directly
     # rather than as jnp.sqrt(...) ** 2: the gradient of sqrt is infinite at
     # zero, which made the penalty's gradient NaN for a residue sitting exactly
-    # on a region center. The values are unchanged.
+    # on a region center.
     # Alpha-helix region: phi ~ -60 deg (-1.05 rad), psi ~ -45 deg (-0.78 rad)
-    alpha_dist_sq = (phi + 1.05) ** 2 + (psi + 0.78) ** 2
+    alpha_dist_sq = _angle_difference(phi, -1.05) ** 2 + _angle_difference(psi, -0.78) ** 2
     # Beta-strand region: phi ~ -120 deg (-2.09 rad), psi ~ +135 deg (+2.35 rad)
-    beta_dist_sq = (phi + 2.09) ** 2 + (psi - 2.35) ** 2
+    beta_dist_sq = _angle_difference(phi, -2.09) ** 2 + _angle_difference(psi, 2.35) ** 2
     # Left-handed alpha-helix: phi ~ +60 deg (+1.05 rad), psi ~ +45 deg (+0.78 rad)
-    l_alpha_dist_sq = (phi - 1.05) ** 2 + (psi - 0.78) ** 2
+    l_alpha_dist_sq = _angle_difference(phi, 1.05) ** 2 + _angle_difference(psi, 0.78) ** 2
 
     # Soft minimum distance to any favored region via log-sum-exp
     sigma = 0.5

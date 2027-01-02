@@ -27,16 +27,17 @@ TorsionTuner is validated at three levels:
 
 | Target | BMRB | Residues (with shifts) | Initial CSRMSD | Final CSRMSD | Δ |
 |--------|------|------------------------|----------------|--------------|---|
-| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.251 ppm | −41% |
+| 2KHD (α-helical) | 16238 | 100 (17) | 0.427 ppm | 0.248 ppm | −42% |
 | 2RN7 (mixed α/β) | 11017 | 108 (91) | 1.671 ppm | — | see note¹ |
 
 > ¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.7 ppm);
 > see the roadmap for details.
 
-> ² Re-measured on 2027-01-02 after the φ/ψ residue-pairing fix (#5), single seed
-> (`PRNGKey(42)`, n=1). The figures published before that fix (2KHD 0.430 → 0.287 ppm, −33%;
-> 2RN7 initial 1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are
-> superseded by the values above.
+> ² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5) and again after the
+> Ramachandran periodicity fix (#12); single seed (`PRNGKey(42)`, n=1). Repeat runs of the same
+> commit differ by about 0.001 ppm in the final figure, so the third decimal is not meaningful.
+> The figures published before the pairing fix (2KHD 0.430 → 0.287 ppm, −33%; 2RN7 initial
+> 1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are superseded.
 
 For the full validation plan, benchmark methodology, and status of each item see
 **[docs/VALIDATION_ROADMAP.md](VALIDATION_ROADMAP.md)**.

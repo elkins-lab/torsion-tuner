@@ -56,3 +56,54 @@ def test_ramachandran_penalty_gradient_is_finite_at_region_center() -> None:
         angles = jnp.array([[center[0]], [center[1]]])
         grads = grad_fn(angles)
         assert jnp.all(jnp.isfinite(grads)), f"non-finite gradient at {center}: {grads}"
+
+
+def test_ramachandran_penalty_is_periodic() -> None:
+    """
+    Adding a full turn to phi or psi must not change the penalty.
+
+    Distances to the region centers were measured linearly, so an angle just
+    below +pi read as nearly 2*pi away from a center just above -pi even though
+    the two are neighbours on the circle.
+    """
+    phi = jnp.array([-2.0, 0.4, 3.0])
+    psi = jnp.array([2.3, -1.2, -3.1])
+
+    base = ramachandran_penalty(phi, psi)
+    assert jnp.allclose(base, ramachandran_penalty(phi + 2 * jnp.pi, psi), atol=1e-5)
+    assert jnp.allclose(base, ramachandran_penalty(phi, psi - 2 * jnp.pi), atol=1e-5)
+
+
+def test_ramachandran_penalty_wraps_near_pi() -> None:
+    """
+    A psi of -175 deg is 50 deg from the beta-strand center at +135 deg, going
+    the short way round, and must be scored as such.
+
+    Measured linearly it read as 310 deg away and scored 6.234, worse than a psi
+    of 0 in the middle of the disallowed region (1.690). Wrapped it scores 0.780.
+    """
+    phi = jnp.array([-2.09])  # beta-strand phi
+    near_plus_pi = float(ramachandran_penalty(phi, jnp.array([3.05])))  # ~ +175 deg
+    near_minus_pi = float(ramachandran_penalty(phi, jnp.array([-3.05])))  # ~ -175 deg
+    disallowed = float(ramachandran_penalty(phi, jnp.array([0.0])))
+
+    # -175 deg is close to the beta region, so its penalty stays small. This is
+    # the assertion the linear measure fails: it scored 6.234 here.
+    assert near_minus_pi < 1.0
+
+    # +175 deg is 40 deg from the center against 50 deg, so it scores a little
+    # better -- the two differ by the 10 deg between them, not by the 270 deg
+    # that measuring the long way round implied (a gap of 5.745).
+    assert near_plus_pi < near_minus_pi
+    assert near_minus_pi - near_plus_pi < 0.5
+
+    # Both beat a psi sitting in the middle of the disallowed region.
+    assert near_minus_pi < disallowed
+
+
+def test_ramachandran_penalty_gradient_finite_at_wrap() -> None:
+    """Wrapping must not introduce a NaN gradient at the +/-pi boundary."""
+    grad_fn = jax.grad(lambda angles: ramachandran_penalty(angles[0], angles[1]))
+    for psi in (float(jnp.pi), -float(jnp.pi), 0.0):
+        grads = grad_fn(jnp.array([[-2.09], [psi]]))
+        assert jnp.all(jnp.isfinite(grads)), f"non-finite gradient at psi={psi}: {grads}"
