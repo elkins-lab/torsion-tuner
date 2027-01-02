@@ -268,6 +268,44 @@
   
   
   
+  
+    <li class="md-tabs__item">
+      <a href="../../limitations/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Limitations
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../VALIDATION_ROADMAP/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Validation Roadmap
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
     
   
   
@@ -404,6 +442,60 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../VALIDATION_ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -425,10 +517,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -446,8 +538,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1398,64 +1490,64 @@ multi-objective loss.</p>
 <a id="torsiontuner.train.train--source--__codelineno-0-78" name="torsiontuner.train.train--source--__codelineno-0-78"></a>
 <a id="torsiontuner.train.train--source--__codelineno-0-79" name="torsiontuner.train.train--source--__codelineno-0-79"></a>    <span class="n">target_saxs</span> <span class="o">=</span> <span class="n">debye_saxs</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"coords"</span><span class="p">],</span> <span class="n">q_values</span><span class="p">,</span> <span class="n">form_factors</span><span class="p">)</span>
 <a id="torsiontuner.train.train--source--__codelineno-0-80" name="torsiontuner.train.train--source--__codelineno-0-80"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-81" name="torsiontuner.train.train--source--__codelineno-0-81"></a>    <span class="c1"># Target Chemical Shifts (mocking from true dihedrals)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-82" name="torsiontuner.train.train--source--__codelineno-0-82"></a>    <span class="n">true_phi</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"dihedrals"</span><span class="p">][</span><span class="mi">2</span><span class="p">::</span><span class="mi">3</span><span class="p">]</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-83" name="torsiontuner.train.train--source--__codelineno-0-83"></a>    <span class="n">true_psi</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"dihedrals"</span><span class="p">][</span><span class="mi">0</span><span class="p">::</span><span class="mi">3</span><span class="p">]</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-84" name="torsiontuner.train.train--source--__codelineno-0-84"></a>    <span class="n">rc_shifts</span> <span class="o">=</span> <span class="n">get_residue_rc_shifts</span><span class="p">(</span><span class="n">res_indices</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-85" name="torsiontuner.train.train--source--__codelineno-0-85"></a>    <span class="n">target_shifts</span> <span class="o">=</span> <span class="n">predict_ca_shifts</span><span class="p">(</span><span class="n">true_phi</span><span class="p">,</span> <span class="n">true_psi</span><span class="p">,</span> <span class="n">rc_shifts</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-86" name="torsiontuner.train.train--source--__codelineno-0-86"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-87" name="torsiontuner.train.train--source--__codelineno-0-87"></a>    <span class="c1"># 2. Initialize Model</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-88" name="torsiontuner.train.train--source--__codelineno-0-88"></a>    <span class="n">key</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">PRNGKey</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-89" name="torsiontuner.train.train--source--__codelineno-0-89"></a>    <span class="n">model_key</span><span class="p">,</span> <span class="n">train_key</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-90" name="torsiontuner.train.train--source--__codelineno-0-90"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">FineTunerGNN</span><span class="p">(</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-91" name="torsiontuner.train.train--source--__codelineno-0-91"></a>        <span class="n">node_dim</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>  <span class="c1"># Residue types</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-92" name="torsiontuner.train.train--source--__codelineno-0-92"></a>        <span class="n">hidden_dim</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">hidden_dim</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-93" name="torsiontuner.train.train--source--__codelineno-0-93"></a>        <span class="n">out_dim</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>  <span class="c1"># delta_phi, delta_psi</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-94" name="torsiontuner.train.train--source--__codelineno-0-94"></a>        <span class="n">n_layers</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">n_layers</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-95" name="torsiontuner.train.train--source--__codelineno-0-95"></a>        <span class="n">key</span><span class="o">=</span><span class="n">model_key</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-96" name="torsiontuner.train.train--source--__codelineno-0-96"></a>    <span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-97" name="torsiontuner.train.train--source--__codelineno-0-97"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-98" name="torsiontuner.train.train--source--__codelineno-0-98"></a>    <span class="c1"># 3. Optimizer with gradient clipping</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-99" name="torsiontuner.train.train--source--__codelineno-0-99"></a>    <span class="n">optimizer</span> <span class="o">=</span> <span class="n">optax</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-100" name="torsiontuner.train.train--source--__codelineno-0-100"></a>        <span class="n">optax</span><span class="o">.</span><span class="n">clip_by_global_norm</span><span class="p">(</span><span class="mf">1.0</span><span class="p">),</span> <span class="n">optax</span><span class="o">.</span><span class="n">adamw</span><span class="p">(</span><span class="n">learning_rate</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">learning_rate</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-101" name="torsiontuner.train.train--source--__codelineno-0-101"></a>    <span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-102" name="torsiontuner.train.train--source--__codelineno-0-102"></a>    <span class="n">opt_state</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">eqx</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">eqx</span><span class="o">.</span><span class="n">is_array</span><span class="p">))</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-103" name="torsiontuner.train.train--source--__codelineno-0-103"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-104" name="torsiontuner.train.train--source--__codelineno-0-104"></a>    <span class="c1"># 4. Loss Function</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-105" name="torsiontuner.train.train--source--__codelineno-0-105"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">loss_fn</span><span class="p">(</span>  <span class="c1"># type: ignore[no-untyped-def]</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-106" name="torsiontuner.train.train--source--__codelineno-0-106"></a>        <span class="n">model</span><span class="p">:</span> <span class="n">FineTunerGNN</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-107" name="torsiontuner.train.train--source--__codelineno-0-107"></a>        <span class="n">node_features</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-108" name="torsiontuner.train.train--source--__codelineno-0-108"></a>        <span class="n">adj</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-109" name="torsiontuner.train.train--source--__codelineno-0-109"></a>        <span class="n">edge_features</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-110" name="torsiontuner.train.train--source--__codelineno-0-110"></a>        <span class="n">init_coords</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-111" name="torsiontuner.train.train--source--__codelineno-0-111"></a>        <span class="n">lengths</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-112" name="torsiontuner.train.train--source--__codelineno-0-112"></a>        <span class="n">angles</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-113" name="torsiontuner.train.train--source--__codelineno-0-113"></a>        <span class="n">dihedrals</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-114" name="torsiontuner.train.train--source--__codelineno-0-114"></a>        <span class="n">res_indices</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-115" name="torsiontuner.train.train--source--__codelineno-0-115"></a>        <span class="n">target_saxs</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-116" name="torsiontuner.train.train--source--__codelineno-0-116"></a>        <span class="n">target_shifts</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-117" name="torsiontuner.train.train--source--__codelineno-0-117"></a>        <span class="n">q_values</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-118" name="torsiontuner.train.train--source--__codelineno-0-118"></a>        <span class="n">form_factors</span><span class="p">,</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-119" name="torsiontuner.train.train--source--__codelineno-0-119"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-120" name="torsiontuner.train.train--source--__codelineno-0-120"></a>        <span class="c1"># Predict deltas</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-121" name="torsiontuner.train.train--source--__codelineno-0-121"></a>        <span class="n">deltas</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">node_features</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-122" name="torsiontuner.train.train--source--__codelineno-0-122"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-123" name="torsiontuner.train.train--source--__codelineno-0-123"></a>        <span class="c1"># Reconstruct</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-124" name="torsiontuner.train.train--source--__codelineno-0-124"></a>        <span class="n">refined_coords</span><span class="p">,</span> <span class="n">updated_dihedrals</span> <span class="o">=</span> <span class="n">rebuild_backbone</span><span class="p">(</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-125" name="torsiontuner.train.train--source--__codelineno-0-125"></a>            <span class="n">init_coords</span><span class="p">,</span> <span class="n">lengths</span><span class="p">,</span> <span class="n">angles</span><span class="p">,</span> <span class="n">dihedrals</span><span class="p">,</span> <span class="n">deltas</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-126" name="torsiontuner.train.train--source--__codelineno-0-126"></a>        <span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-127" name="torsiontuner.train.train--source--__codelineno-0-127"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-128" name="torsiontuner.train.train--source--__codelineno-0-128"></a>        <span class="c1"># Calculate SAXS</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-129" name="torsiontuner.train.train--source--__codelineno-0-129"></a>        <span class="n">pred_saxs</span> <span class="o">=</span> <span class="n">debye_saxs</span><span class="p">(</span><span class="n">refined_coords</span><span class="p">,</span> <span class="n">q_values</span><span class="p">,</span> <span class="n">form_factors</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-130" name="torsiontuner.train.train--source--__codelineno-0-130"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-131" name="torsiontuner.train.train--source--__codelineno-0-131"></a>        <span class="c1"># Normalize intensities for loss</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-132" name="torsiontuner.train.train--source--__codelineno-0-132"></a>        <span class="n">scale</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">target_saxs</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-133" name="torsiontuner.train.train--source--__codelineno-0-133"></a>        <span class="n">saxs_loss</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">mean</span><span class="p">(((</span><span class="n">pred_saxs</span> <span class="o">-</span> <span class="n">target_saxs</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-134" name="torsiontuner.train.train--source--__codelineno-0-134"></a>
-<a id="torsiontuner.train.train--source--__codelineno-0-135" name="torsiontuner.train.train--source--__codelineno-0-135"></a>        <span class="c1"># NMR Loss (Chemical Shifts)</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-136" name="torsiontuner.train.train--source--__codelineno-0-136"></a>        <span class="n">pred_phi</span> <span class="o">=</span> <span class="n">updated_dihedrals</span><span class="p">[</span><span class="mi">2</span><span class="p">::</span><span class="mi">3</span><span class="p">]</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-137" name="torsiontuner.train.train--source--__codelineno-0-137"></a>        <span class="n">pred_psi</span> <span class="o">=</span> <span class="n">updated_dihedrals</span><span class="p">[</span><span class="mi">0</span><span class="p">::</span><span class="mi">3</span><span class="p">]</span>
-<a id="torsiontuner.train.train--source--__codelineno-0-138" name="torsiontuner.train.train--source--__codelineno-0-138"></a>        <span class="n">nmr_loss</span> <span class="o">=</span> <span class="n">montelione_loss</span><span class="p">(</span><span class="n">pred_phi</span><span class="p">,</span> <span class="n">pred_psi</span><span class="p">,</span> <span class="n">target_shifts</span><span class="p">,</span> <span class="n">res_indices</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-81" name="torsiontuner.train.train--source--__codelineno-0-81"></a>    <span class="c1"># Target Chemical Shifts (mocking from true dihedrals).</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-82" name="torsiontuner.train.train--source--__codelineno-0-82"></a>    <span class="c1"># extract_phi_psi covers residues 2..N-1, so the per-residue arrays are</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-83" name="torsiontuner.train.train--source--__codelineno-0-83"></a>    <span class="c1"># sliced to match with [1:-1].</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-84" name="torsiontuner.train.train--source--__codelineno-0-84"></a>    <span class="n">true_phi</span><span class="p">,</span> <span class="n">true_psi</span> <span class="o">=</span> <span class="n">extract_phi_psi</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"dihedrals"</span><span class="p">])</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-85" name="torsiontuner.train.train--source--__codelineno-0-85"></a>    <span class="n">rc_shifts</span> <span class="o">=</span> <span class="n">get_residue_rc_shifts</span><span class="p">(</span><span class="n">res_indices</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-86" name="torsiontuner.train.train--source--__codelineno-0-86"></a>    <span class="n">target_shifts</span> <span class="o">=</span> <span class="n">predict_ca_shifts</span><span class="p">(</span><span class="n">true_phi</span><span class="p">,</span> <span class="n">true_psi</span><span class="p">,</span> <span class="n">rc_shifts</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-87" name="torsiontuner.train.train--source--__codelineno-0-87"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-88" name="torsiontuner.train.train--source--__codelineno-0-88"></a>    <span class="c1"># 2. Initialize Model</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-89" name="torsiontuner.train.train--source--__codelineno-0-89"></a>    <span class="n">key</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">PRNGKey</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-90" name="torsiontuner.train.train--source--__codelineno-0-90"></a>    <span class="n">model_key</span><span class="p">,</span> <span class="n">train_key</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-91" name="torsiontuner.train.train--source--__codelineno-0-91"></a>    <span class="n">model</span> <span class="o">=</span> <span class="n">FineTunerGNN</span><span class="p">(</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-92" name="torsiontuner.train.train--source--__codelineno-0-92"></a>        <span class="n">node_dim</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>  <span class="c1"># Residue types</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-93" name="torsiontuner.train.train--source--__codelineno-0-93"></a>        <span class="n">hidden_dim</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">hidden_dim</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-94" name="torsiontuner.train.train--source--__codelineno-0-94"></a>        <span class="n">out_dim</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>  <span class="c1"># delta_phi, delta_psi</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-95" name="torsiontuner.train.train--source--__codelineno-0-95"></a>        <span class="n">n_layers</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">n_layers</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-96" name="torsiontuner.train.train--source--__codelineno-0-96"></a>        <span class="n">key</span><span class="o">=</span><span class="n">model_key</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-97" name="torsiontuner.train.train--source--__codelineno-0-97"></a>    <span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-98" name="torsiontuner.train.train--source--__codelineno-0-98"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-99" name="torsiontuner.train.train--source--__codelineno-0-99"></a>    <span class="c1"># 3. Optimizer with gradient clipping</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-100" name="torsiontuner.train.train--source--__codelineno-0-100"></a>    <span class="n">optimizer</span> <span class="o">=</span> <span class="n">optax</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-101" name="torsiontuner.train.train--source--__codelineno-0-101"></a>        <span class="n">optax</span><span class="o">.</span><span class="n">clip_by_global_norm</span><span class="p">(</span><span class="mf">1.0</span><span class="p">),</span> <span class="n">optax</span><span class="o">.</span><span class="n">adamw</span><span class="p">(</span><span class="n">learning_rate</span><span class="o">=</span><span class="n">config</span><span class="o">.</span><span class="n">learning_rate</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-102" name="torsiontuner.train.train--source--__codelineno-0-102"></a>    <span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-103" name="torsiontuner.train.train--source--__codelineno-0-103"></a>    <span class="n">opt_state</span> <span class="o">=</span> <span class="n">optimizer</span><span class="o">.</span><span class="n">init</span><span class="p">(</span><span class="n">eqx</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">eqx</span><span class="o">.</span><span class="n">is_array</span><span class="p">))</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-104" name="torsiontuner.train.train--source--__codelineno-0-104"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-105" name="torsiontuner.train.train--source--__codelineno-0-105"></a>    <span class="c1"># 4. Loss Function</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-106" name="torsiontuner.train.train--source--__codelineno-0-106"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">loss_fn</span><span class="p">(</span>  <span class="c1"># type: ignore[no-untyped-def]</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-107" name="torsiontuner.train.train--source--__codelineno-0-107"></a>        <span class="n">model</span><span class="p">:</span> <span class="n">FineTunerGNN</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-108" name="torsiontuner.train.train--source--__codelineno-0-108"></a>        <span class="n">node_features</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-109" name="torsiontuner.train.train--source--__codelineno-0-109"></a>        <span class="n">adj</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-110" name="torsiontuner.train.train--source--__codelineno-0-110"></a>        <span class="n">edge_features</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-111" name="torsiontuner.train.train--source--__codelineno-0-111"></a>        <span class="n">init_coords</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-112" name="torsiontuner.train.train--source--__codelineno-0-112"></a>        <span class="n">lengths</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-113" name="torsiontuner.train.train--source--__codelineno-0-113"></a>        <span class="n">angles</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-114" name="torsiontuner.train.train--source--__codelineno-0-114"></a>        <span class="n">dihedrals</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-115" name="torsiontuner.train.train--source--__codelineno-0-115"></a>        <span class="n">res_indices</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-116" name="torsiontuner.train.train--source--__codelineno-0-116"></a>        <span class="n">target_saxs</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-117" name="torsiontuner.train.train--source--__codelineno-0-117"></a>        <span class="n">target_shifts</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-118" name="torsiontuner.train.train--source--__codelineno-0-118"></a>        <span class="n">q_values</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-119" name="torsiontuner.train.train--source--__codelineno-0-119"></a>        <span class="n">form_factors</span><span class="p">,</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-120" name="torsiontuner.train.train--source--__codelineno-0-120"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-121" name="torsiontuner.train.train--source--__codelineno-0-121"></a>        <span class="c1"># Predict deltas</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-122" name="torsiontuner.train.train--source--__codelineno-0-122"></a>        <span class="n">deltas</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">node_features</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-123" name="torsiontuner.train.train--source--__codelineno-0-123"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-124" name="torsiontuner.train.train--source--__codelineno-0-124"></a>        <span class="c1"># Reconstruct</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-125" name="torsiontuner.train.train--source--__codelineno-0-125"></a>        <span class="n">refined_coords</span><span class="p">,</span> <span class="n">updated_dihedrals</span> <span class="o">=</span> <span class="n">rebuild_backbone</span><span class="p">(</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-126" name="torsiontuner.train.train--source--__codelineno-0-126"></a>            <span class="n">init_coords</span><span class="p">,</span> <span class="n">lengths</span><span class="p">,</span> <span class="n">angles</span><span class="p">,</span> <span class="n">dihedrals</span><span class="p">,</span> <span class="n">deltas</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-127" name="torsiontuner.train.train--source--__codelineno-0-127"></a>        <span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-128" name="torsiontuner.train.train--source--__codelineno-0-128"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-129" name="torsiontuner.train.train--source--__codelineno-0-129"></a>        <span class="c1"># Calculate SAXS</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-130" name="torsiontuner.train.train--source--__codelineno-0-130"></a>        <span class="n">pred_saxs</span> <span class="o">=</span> <span class="n">debye_saxs</span><span class="p">(</span><span class="n">refined_coords</span><span class="p">,</span> <span class="n">q_values</span><span class="p">,</span> <span class="n">form_factors</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-131" name="torsiontuner.train.train--source--__codelineno-0-131"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-132" name="torsiontuner.train.train--source--__codelineno-0-132"></a>        <span class="c1"># Normalize intensities for loss</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-133" name="torsiontuner.train.train--source--__codelineno-0-133"></a>        <span class="n">scale</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">target_saxs</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-134" name="torsiontuner.train.train--source--__codelineno-0-134"></a>        <span class="n">saxs_loss</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">mean</span><span class="p">(((</span><span class="n">pred_saxs</span> <span class="o">-</span> <span class="n">target_saxs</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-135" name="torsiontuner.train.train--source--__codelineno-0-135"></a>
+<a id="torsiontuner.train.train--source--__codelineno-0-136" name="torsiontuner.train.train--source--__codelineno-0-136"></a>        <span class="c1"># NMR Loss (Chemical Shifts), on residues 2..N-1</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-137" name="torsiontuner.train.train--source--__codelineno-0-137"></a>        <span class="n">pred_phi</span><span class="p">,</span> <span class="n">pred_psi</span> <span class="o">=</span> <span class="n">extract_phi_psi</span><span class="p">(</span><span class="n">updated_dihedrals</span><span class="p">)</span>
+<a id="torsiontuner.train.train--source--__codelineno-0-138" name="torsiontuner.train.train--source--__codelineno-0-138"></a>        <span class="n">nmr_loss</span> <span class="o">=</span> <span class="n">montelione_loss</span><span class="p">(</span><span class="n">pred_phi</span><span class="p">,</span> <span class="n">pred_psi</span><span class="p">,</span> <span class="n">target_shifts</span><span class="p">,</span> <span class="n">res_indices</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
 <a id="torsiontuner.train.train--source--__codelineno-0-139" name="torsiontuner.train.train--source--__codelineno-0-139"></a>
 <a id="torsiontuner.train.train--source--__codelineno-0-140" name="torsiontuner.train.train--source--__codelineno-0-140"></a>        <span class="c1"># Ramachandran geometry regularization</span>
 <a id="torsiontuner.train.train--source--__codelineno-0-141" name="torsiontuner.train.train--source--__codelineno-0-141"></a>        <span class="n">rama_loss</span> <span class="o">=</span> <span class="n">ramachandran_penalty</span><span class="p">(</span><span class="n">pred_phi</span><span class="p">,</span> <span class="n">pred_psi</span><span class="p">)</span>

@@ -270,6 +270,44 @@
   
   
   
+  
+    <li class="md-tabs__item">
+      <a href="../../limitations/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Limitations
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../VALIDATION_ROADMAP/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Validation Roadmap
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
     
   
   
@@ -406,6 +444,60 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../VALIDATION_ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -427,10 +519,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
@@ -448,8 +540,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1115,7 +1207,11 @@ structural rigidity computed by graph-theoretic rigidity theory
 <span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-69">69</a></span>
 <span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-70">70</a></span>
 <span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-72">72</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-35" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-35"></a><span class="k">def</span><span class="w"> </span><span class="nf">ramachandran_penalty</span><span class="p">(</span><span class="n">phi</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">psi</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-76">76</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-35" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-35"></a><span class="k">def</span><span class="w"> </span><span class="nf">ramachandran_penalty</span><span class="p">(</span><span class="n">phi</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">psi</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-36" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-36"></a><span class="w">    </span><span class="sd">"""</span>
 <a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-37" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-37"></a><span class="sd">    A soft Ramachandran-region penalty used as a backbone geometry regularizer.</span>
 <a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-38" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-38"></a>
@@ -1140,19 +1236,23 @@ structural rigidity computed by graph-theoretic rigidity theory
 <a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-57" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-57"></a><span class="sd">    Returns:</span>
 <a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-58" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-58"></a><span class="sd">        Scalar penalty (lower = more geometrically regular backbone).</span>
 <a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-59" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-59"></a><span class="sd">    """</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-60" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-60"></a>    <span class="c1"># Alpha-helix region: phi ~ -60 deg (-1.05 rad), psi ~ -45 deg (-0.78 rad)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-61" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-61"></a>    <span class="n">alpha_dist</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">phi</span> <span class="o">+</span> <span class="mf">1.05</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">psi</span> <span class="o">+</span> <span class="mf">0.78</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-62" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-62"></a>    <span class="c1"># Beta-strand region: phi ~ -120 deg (-2.09 rad), psi ~ +135 deg (+2.35 rad)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-63" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-63"></a>    <span class="n">beta_dist</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">phi</span> <span class="o">+</span> <span class="mf">2.09</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">psi</span> <span class="o">-</span> <span class="mf">2.35</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-64" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-64"></a>    <span class="c1"># Left-handed alpha-helix: phi ~ +60 deg (+1.05 rad), psi ~ +45 deg (+0.78 rad)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-65" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-65"></a>    <span class="n">l_alpha_dist</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">phi</span> <span class="o">-</span> <span class="mf">1.05</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">psi</span> <span class="o">-</span> <span class="mf">0.78</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-66" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-66"></a>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-67" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-67"></a>    <span class="c1"># Soft minimum distance to any favored region via log-sum-exp</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-68" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-68"></a>    <span class="n">sigma</span> <span class="o">=</span> <span class="mf">0.5</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-69" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-69"></a>    <span class="n">dist_sq</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">alpha_dist</span><span class="p">,</span> <span class="n">beta_dist</span><span class="p">,</span> <span class="n">l_alpha_dist</span><span class="p">],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-70" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-70"></a>    <span class="n">penalty</span> <span class="o">=</span> <span class="o">-</span><span class="n">sigma</span> <span class="o">*</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">logsumexp</span><span class="p">(</span><span class="o">-</span><span class="n">dist_sq</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-71" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-71"></a>
-<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-72" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-72"></a>    <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">penalty</span><span class="p">)</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-60" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-60"></a>    <span class="c1"># Squared distances to each favored region. These are computed directly</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-61" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-61"></a>    <span class="c1"># rather than as jnp.sqrt(...) ** 2: the gradient of sqrt is infinite at</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-62" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-62"></a>    <span class="c1"># zero, which made the penalty's gradient NaN for a residue sitting exactly</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-63" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-63"></a>    <span class="c1"># on a region center. The values are unchanged.</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-64" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-64"></a>    <span class="c1"># Alpha-helix region: phi ~ -60 deg (-1.05 rad), psi ~ -45 deg (-0.78 rad)</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-65" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-65"></a>    <span class="n">alpha_dist_sq</span> <span class="o">=</span> <span class="p">(</span><span class="n">phi</span> <span class="o">+</span> <span class="mf">1.05</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">psi</span> <span class="o">+</span> <span class="mf">0.78</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-66" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-66"></a>    <span class="c1"># Beta-strand region: phi ~ -120 deg (-2.09 rad), psi ~ +135 deg (+2.35 rad)</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-67" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-67"></a>    <span class="n">beta_dist_sq</span> <span class="o">=</span> <span class="p">(</span><span class="n">phi</span> <span class="o">+</span> <span class="mf">2.09</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">psi</span> <span class="o">-</span> <span class="mf">2.35</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-68" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-68"></a>    <span class="c1"># Left-handed alpha-helix: phi ~ +60 deg (+1.05 rad), psi ~ +45 deg (+0.78 rad)</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-69" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-69"></a>    <span class="n">l_alpha_dist_sq</span> <span class="o">=</span> <span class="p">(</span><span class="n">phi</span> <span class="o">-</span> <span class="mf">1.05</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">psi</span> <span class="o">-</span> <span class="mf">0.78</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-70" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-70"></a>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-71" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-71"></a>    <span class="c1"># Soft minimum distance to any favored region via log-sum-exp</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-72" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-72"></a>    <span class="n">sigma</span> <span class="o">=</span> <span class="mf">0.5</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-73" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-73"></a>    <span class="n">dist_sq</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">alpha_dist_sq</span><span class="p">,</span> <span class="n">beta_dist_sq</span><span class="p">,</span> <span class="n">l_alpha_dist_sq</span><span class="p">],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-74" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-74"></a>    <span class="n">penalty</span> <span class="o">=</span> <span class="o">-</span><span class="n">sigma</span> <span class="o">*</span> <span class="n">logsumexp</span><span class="p">(</span><span class="o">-</span><span class="n">dist_sq</span> <span class="o">/</span> <span class="n">sigma</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-75" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-75"></a>
+<a id="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-76" name="torsiontuner.montelione_utils.ramachandran_penalty--source--__codelineno-0-76"></a>    <span class="k">return</span> <span class="n">jnp</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">penalty</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

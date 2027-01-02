@@ -16,7 +16,7 @@
         <link rel="prev" href="../getting-started/">
       
       
-        <link rel="next" href="../api/">
+        <link rel="next" href="../limitations/">
       
       
         
@@ -262,6 +262,44 @@
     
   
   Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../limitations/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Limitations
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../VALIDATION_ROADMAP/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Validation Roadmap
 
       </a>
     </li>
@@ -555,6 +593,60 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VALIDATION_ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
     
@@ -569,10 +661,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -590,8 +682,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -988,7 +1080,7 @@
 *   <strong>Backward Pass:</strong> Gradients flow from the experimental loss back through the kinematics layer to the GNN weights.</p>
 <h3 id="3-multi-objective-loss-function">3. Multi-Objective Loss Function</h3>
 <p>The model optimizes a weighted combination of multiple experimental and structural constraints:
-$<span class="arithmatex">\(\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + w_{quality}\mathcal{L}_{quality} + w_{reg}\mathcal{L}_{reg}\)</span>$</p>
+$<span class="arithmatex">\(\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w_{nmr}\mathcal{L}_{nmr} + w_{rama}\mathcal{L}_{rama} + w_{reg}\mathcal{L}_{reg}\)</span>$</p>
 <ul>
 <li><strong>SAXS Loss:</strong> Uses the Debye formula to fit Small-Angle X-ray Scattering profiles.</li>
 <li><strong>NMR Loss:</strong> Fits experimental <span class="arithmatex">\(C_\alpha\)</span> chemical shifts using a differentiable predictor.</li>
@@ -999,11 +1091,11 @@ $<span class="arithmatex">\(\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w
 <h2 id="software-architecture">🛠 Software Architecture</h2>
 <p>The project is structured as a JAX-native pipeline, utilizing <strong>Equinox</strong> for the neural network architecture and <strong>Optax</strong> for optimization.</p>
 <ul>
-<li><strong><code>src/data.py</code></strong>: PDB loading and graph construction using <code>Biotite</code>. Handles the conversion of PDB coordinates into graph features (residue types, adjacency, and distances).</li>
-<li><strong><code>src/model.py</code></strong>: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure.</li>
-<li><strong><code>src/kinematics.py</code></strong>: The JAX-differentiable bridge between angles and 3D space. Implements the NeRF algorithm.</li>
-<li><strong><code>src/montelione_utils.py</code></strong>: Implementation of chemical shift losses and Ramachandran geometry regularization.</li>
-<li><strong><code>src/train.py</code></strong>: The orchestration layer. Defines the training loop, loss functions, and optimization step.</li>
+<li><strong><code>torsiontuner/data.py</code></strong>: PDB loading and graph construction using <code>Biotite</code>. Handles the conversion of PDB coordinates into graph features (residue types, adjacency, and distances).</li>
+<li><strong><code>torsiontuner/model.py</code></strong>: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure.</li>
+<li><strong><code>torsiontuner/kinematics.py</code></strong>: The JAX-differentiable bridge between angles and 3D space. Implements the NeRF algorithm.</li>
+<li><strong><code>torsiontuner/montelione_utils.py</code></strong>: Implementation of chemical shift losses and Ramachandran geometry regularization.</li>
+<li><strong><code>torsiontuner/train.py</code></strong>: The orchestration layer. Defines the training loop, loss functions, and optimization step.</li>
 </ul>
 <hr />
 <h2 id="research-integration">🏛 Research Integration</h2>
