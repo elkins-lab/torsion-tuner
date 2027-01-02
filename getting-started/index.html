@@ -1067,11 +1067,18 @@
 </code></pre></div>
 <h3 id="step-2-run-training">Step 2: Run Training</h3>
 <p>Run the multi-objective fine-tuning optimization. This script will load the helix, simulate SAXS/NMR data, and train the GNN to refine the structure.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>torsiontuner.train
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>torsiontuner.train<span class="w"> </span>--pdb<span class="w"> </span>test_helix.pdb<span class="w"> </span>--output<span class="w"> </span>refined_helix.pdb
 </code></pre></div>
-<p><code>train</code> reads <code>test_helix.pdb</code> from the current directory and writes the refined
-model to <code>refined_helix.pdb</code>, so run it from the directory holding the structure
-generated in step 1.</p>
+<p>Both paths default to the names above, relative to the current directory, so
+plain <code>python -m torsiontuner.train</code> works from the directory holding the
+structure generated in step 1. Add <code>--chain B</code> for a structure holding more than
+one chain, and <code>--steps N</code> to change the number of training steps.</p>
+<p>From Python, <code>train()</code> takes the same arguments; pass <code>output_path=None</code> to get
+the trained model back without writing a file:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">torsiontuner.train</span><span class="w"> </span><span class="kn">import</span> <span class="n">Config</span><span class="p">,</span> <span class="n">train</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">train</span><span class="p">(</span><span class="n">Config</span><span class="p">(</span><span class="n">n_steps</span><span class="o">=</span><span class="mi">50</span><span class="p">),</span> <span class="n">pdb_path</span><span class="o">=</span><span class="s2">"test_helix.pdb"</span><span class="p">,</span> <span class="n">output_path</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="3-configuration">3. Configuration</h2>
 <p>The training process can be configured via the <code>Config</code> dataclass in <code>torsiontuner/train.py</code>. You can adjust weights for different loss terms, learning rates, and more.</p>
 
