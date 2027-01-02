@@ -11,7 +11,7 @@ class GNNLayer(eqx.Module):
     """
     A single Graph Neural Network layer that processes node and edge features.
 
-    This layer uses message passing to update node representations by aggregating
+    This layer uses message passing to update node representations by averaging
     information from neighbors, weighted by edge features (e.g., distances).
     """
 
@@ -39,10 +39,18 @@ class GNNLayer(eqx.Module):
         """
         h = jax.vmap(self.lin_node)(x)
 
-        # Message passing with edge features
-        # We can apply a linear transformation to edge features and use them as weights
-        # or add them to the node messages.
-        # Here: m_i = sum_j (adj_ij * (h_j + lin_edge(e_ij)))
+        # Message passing with edge features, averaged over each node's
+        # neighbours:
+        #
+        #   m_i = (1 / |N(i)|) * sum_j adj_ij * (h_j + lin_edge(e_ij))
+        #
+        # The mean rather than the sum, because a residue's neighbour count
+        # varies with how densely its part of the structure is packed -- the
+        # 10 A contact cutoff gives a mean degree of about 13 on a globular
+        # protein -- and summing lets activations grow with that count and with
+        # depth. Three layers of unnormalised sums drove the output head far
+        # into the saturated tails of its tanh, where the gradient is zero and
+        # every residue pins to +/- max_delta.
 
         # Project edge features
         e_proj = jax.vmap(jax.vmap(self.lin_edge))(edge_features)  # (n, n, out_dim)
@@ -52,7 +60,10 @@ class GNNLayer(eqx.Module):
         # e_proj has shape (n, n, out_dim)
         messages = (h[None, :, :] + e_proj) * adj[:, :, None]
 
-        m = jnp.sum(messages, axis=1)
+        # Guard isolated nodes: a degree of zero would divide by zero, and such
+        # a node simply receives no messages.
+        degree = jnp.maximum(jnp.sum(adj, axis=1, keepdims=True), 1.0)
+        m = jnp.sum(messages, axis=1) / degree
 
         # Update
         out = jax.nn.relu(h + m)
