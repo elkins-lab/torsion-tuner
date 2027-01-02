@@ -25,6 +25,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AlphaFold DB no longer serves v4; v6 coordinates are byte-identical for all nine, so no figure
   changes because of the version.
 
+### Changed
+- **2KHD is scored against the full BMRB 16238 assignment** (VALIDATION_ROADMAP section 2.2).
+  The benchmark used 17 of the 97 Ca shifts, covering residues 4-20 -- a well-ordered helical
+  core -- and reported a 47.8% CSRMSD reduction. On the whole protein the same model, refinement
+  and seeds give **1.354 -> 1.320 ppm, -2.5%**, in line with the other eight blind targets. The
+  47.8% figure is retired rather than reported alongside: there is no question the subset answers
+  better. The improvement bar drops from 20% to 1%, set low enough not to fail on seed-to-seed
+  variation and deliberately not fitted just under the observation, and convergence is now
+  asserted rather than inherited from the subset's step-count calibration.
+- **A parity conclusion reversed with it.** `test_parity.py` reads the same file, so section
+  1.1's 2KHD comparison is whole-protein too. On residues 4-20 TorsionTuner was the more
+  accurate predictor (0.427 vs synth-nmr's 0.760 ppm); over all 96 scoreable residues synth-nmr
+  is, by 0.46 ppm (0.894 vs 1.354 ppm), and the predictor-to-predictor RMSD nearly triples
+  (0.44 -> 1.13 ppm). Neither predictor changed. A well-ordered helix is the case a soft Gaussian
+  handles best and a DSSP hard assignment handles worst, so that subset was the most favourable
+  possible ground for TorsionTuner. The claim that the Gaussian soft-assignment is "slightly more
+  accurate on both targets" is withdrawn: which wins depends on the residue mix.
+
 ### Fixed in the documentation
 - **The roadmap's list of remaining targets was wrong.** It named 2KIW, 2KZV, 2L9R, 2LCI, 2M5O,
   2M2L and 2M5Q; only the first two are in the blind set. 2LCI is a 134-residue de novo design

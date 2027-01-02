@@ -25,8 +25,8 @@ The test quantifies:
 Expected findings (verified 2026-05-26):
   • Both predictors achieve < 2 ppm CSRMSD for 2KHD (whole protein).
   • Both achieve < 2 ppm for 2RN7 (91 mixed-SS residues).
-  • TorsionTuner's soft assignment is slightly MORE accurate than synth-nmr's
-    hard assignment on these two targets, validating the diff_biophys design.
+  • Which predictor is more accurate depends on the target: TorsionTuner wins
+    on 2RN7 by 0.20 ppm, synth-nmr wins on 2KHD by 0.46 ppm.
   • Predictor-to-predictor RMSD reaches ~1.1 ppm for 2RN7, indicating
     meaningful SS-assignment disagreement at helix/coil boundaries — the
     irreducible accuracy floor for residue-agnostic ±3.1/−1.5 offsets.
@@ -212,17 +212,23 @@ def test_synth_nmr_predictor_parity_2khd() -> None:
 
     This scored 17 of those 97 shifts, covering residues 4–20, until the full
     assignment became the benchmark's data (VALIDATION_ROADMAP section 2.2).
-    The earlier figures (synth-nmr 0.760, TorsionTuner 0.430, p2p 0.540 ppm)
-    described that helical core, not the protein, and are superseded below.
+
+    Measured over the whole protein (2027-01-02):
+      synth-nmr    CSRMSD vs BMRB: 0.894 ppm
+      TorsionTuner CSRMSD vs BMRB: 1.354 ppm
+      Predictor-to-predictor RMSD: 1.129 ppm
 
     Interpretation:
-      • TorsionTuner's Gaussian soft-assignment is more accurate than
-        synth-nmr's DSSP hard-assignment here. When phi/psi are near a canonical
-        centre the soft Gaussian peaks at the right location, while DSSP can
-        mis-classify a helix-terminus residue as coil and lose the +3.1 ppm
-        offset. Over the whole protein, which includes loops and termini, there
-        are more such residues than in the 4–20 core.
-      • Both predictors sit in the 1–2 ppm range typical of empirical shift
+      • **The result reverses on the full assignment.** On residues 4–20
+        TorsionTuner was the more accurate of the two (0.427 vs 0.760 ppm); over
+        all 96 scoreable residues synth-nmr is, by 0.46 ppm. Neither predictor
+        changed. A well-ordered helix is the case a soft Gaussian handles best
+        and a DSSP hard assignment handles worst, so that subset was the most
+        favourable possible ground for TorsionTuner.
+      • The predictor-to-predictor RMSD nearly triples on the same data, 0.44 to
+        1.13 ppm: the two implementations agree on a helix and diverge over loops
+        and termini, which is where SS assignment is actually contested.
+      • Both predictors remain in the 1–2 ppm range typical of empirical shift
         predictors (SPARTA+ reports ~1.0–1.2 ppm RMSD for Cα).
     """
     pdb_path = os.path.join(DATA, "2khd", "starting_model.pdb")
@@ -274,9 +280,10 @@ def test_synth_nmr_predictor_parity_2rn7() -> None:
       Predictor-to-predictor RMSD: 1.100 ppm
 
     Interpretation:
-      • TorsionTuner is again slightly more accurate than synth-nmr, consistent
-        with the Gaussian soft-assignment being more robust at helix/coil boundaries
-        than DSSP's binary classification.
+      • TorsionTuner is more accurate than synth-nmr on this target by 0.20 ppm.
+        Note this does not generalise: on 2KHD's full assignment the order is
+        reversed, so the Gaussian soft-assignment is not simply the better of
+        the two. See the 2KHD parity test above.
       • The large predictor-to-predictor RMSD (1.10 ppm) reveals that the two
         predictors systematically disagree at mixed secondary structure boundaries,
         even though both produce similar aggregate CSRMSD vs. BMRB. This is the
