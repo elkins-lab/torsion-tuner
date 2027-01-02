@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `load_pdb` groups residues by chain ID, residue ID and insertion code, in file order, instead of
+  by residue ID alone. Previously residue 5 of chain A and residue 5 of chain B were merged into one
+  group, which then failed the "exactly one N, CA and C" check and was dropped without a word;
+  residues 52 and 52A were merged the same way, and `np.unique` re-sorted any chain whose numbering
+  was not ascending.
+- `load_pdb` loads one chain at a time, since refinement rebuilds a single continuous N-CA-C chain.
+  It takes an optional `chain` argument and raises `ValueError` when a file holds several chains and
+  none is named, rather than concatenating them into one coordinate array. It also raises when the
+  file holds no backbone atoms, or no complete N/CA/C residue, instead of returning empty arrays.
 - **φ/ψ are now paired by residue.** `dihedrals[2::3]` and `dihedrals[0::3]` returned φ of residue
   *i+1* alongside ψ of residue *i*, so every torsion pair handed to the chemical shift predictor and
   to `ramachandran_penalty` described two different residues. The new
@@ -31,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added the limitations page and validation roadmap to the MkDocs navigation; they previously built
   as orphan pages.
 - On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results ([numpy/numpy#28681](https://github.com/numpy/numpy/issues/28681)).
+
+### Added
+- `load_pdb` returns `res_ids` (the residue numbers kept, in order) and `chain_id`, so experimental
+  data keyed by residue number can be mapped without assuming contiguous numbering from 1.
 
 ### Changed
 - CI no longer tests NumPy 2.2.6 on Python 3.14, a combination NumPy does not support.

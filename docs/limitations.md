@@ -35,10 +35,20 @@ The kinematics engine (NeRF) assumes a standard planar trans-peptide bond ($\ome
 
 ## 💻 Computational Limitations
 
-### 1. Single-Structure Refinement
+### 1. Single-Chain Refinement
+The kinematics layer rebuilds one continuous $N$-$C_\alpha$-$C$ chain, so `load_pdb` loads a
+single chain at a time and requires the chain to be named (`load_pdb(path, chain="B")`) when a
+file holds more than one.
+*   **Impact:** Complexes and multimers cannot be refined as a unit, and interface contacts
+    between chains are invisible to the model.
+*   **Note:** Residues are grouped by chain ID, residue ID and insertion code, in file order.
+    A chain with gaps is still rebuilt as if it were continuous, so check that the starting model
+    has no missing residues inside the region being refined.
+
+### 2. Single-Structure Refinement
 The tool produces a single refined conformer rather than a structural ensemble.
 *   **Context:** NMR and SAXS data are inherently ensemble-averaged measurements. A single structure fitting the data perfectly may represent an over-fitted "mean" rather than a physically populated state.
 
-### 2. Gradient Vanishing in High-Quality Models
+### 3. Gradient Vanishing in High-Quality Models
 If a starting AlphaFold model is already near-perfect (CSRMSD $< 0.5$ ppm), the Gaussian soft-assignment for chemical shifts may produce very small gradients.
 *   **Result:** In these cases, the "Torsional Nudge" may be negligible, as the model is already at a local minimum of the loss function.

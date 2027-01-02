@@ -1,5 +1,7 @@
 from typing import Any
 
+import pytest
+
 from torsiontuner.data import get_graph_features, load_pdb
 
 
@@ -77,6 +79,100 @@ def test_load_pdb_unknown_residue(tmp_path: Any) -> None:
 
     data = load_pdb(file_path)
     assert data["res_indices"][0] == 0
+
+
+def _write_backbone(tmp_path: Any, name: str, residues: list[tuple[str, int, str]]) -> str:
+    """Write a PDB holding N/CA/C for each (chain_id, res_id, ins_code) given, in order."""
+    import biotite.structure as stripe
+    import biotite.structure.io.pdb as pdb
+
+    atoms = []
+    for i, (chain_id, res_id, ins_code) in enumerate(residues):
+        for j, atom_name in enumerate(["N", "CA", "C"]):
+            atoms.append(
+                stripe.Atom(
+                    coord=[float(i), float(j), 0.0],
+                    chain_id=chain_id,
+                    res_id=res_id,
+                    ins_code=ins_code,
+                    res_name="ALA",
+                    atom_name=atom_name,
+                    element="N" if atom_name == "N" else "C",
+                )
+            )
+
+    file_path = str(tmp_path / name)
+    pdb_file = pdb.PDBFile()
+    pdb_file.set_structure(stripe.array(atoms))
+    pdb_file.write(file_path)
+    return file_path
+
+
+def test_load_pdb_shared_res_ids_across_chains(tmp_path: Any) -> None:
+    """
+    Two chains numbered 1-2 each. Grouping by res_id alone merged residue 1 of
+    chain A with residue 1 of chain B, found two N atoms, and silently dropped
+    both residues -- and would have concatenated two chains into one NeRF chain.
+    """
+    path = _write_backbone(
+        tmp_path, "two_chains.pdb", [("A", 1, ""), ("A", 2, ""), ("B", 1, ""), ("B", 2, "")]
+    )
+
+    # Ambiguous without a chain: refuse rather than silently mangle the geometry.
+    with pytest.raises(ValueError, match="several chains"):
+        load_pdb(path)
+
+    for chain_id in ("A", "B"):
+        data = load_pdb(path, chain=chain_id)
+        assert data["chain_id"] == chain_id
+        assert len(data["res_indices"]) == 2
+        assert list(data["res_ids"]) == [1, 2]
+        assert data["coords"].shape == (6, 3)
+
+
+def test_load_pdb_unknown_chain(tmp_path: Any) -> None:
+    path = _write_backbone(tmp_path, "one_chain.pdb", [("A", 1, ""), ("A", 2, "")])
+    with pytest.raises(ValueError, match="no chain 'Z'"):
+        load_pdb(path, chain="Z")
+
+
+def test_load_pdb_insertion_codes(tmp_path: Any) -> None:
+    """Residues 52 and 52A are distinct; res_id alone merged and then dropped them."""
+    path = _write_backbone(
+        tmp_path, "insertions.pdb", [("A", 51, ""), ("A", 52, ""), ("A", 52, "A")]
+    )
+    data = load_pdb(path)
+    assert len(data["res_indices"]) == 3
+    assert list(data["res_ids"]) == [51, 52, 52]
+
+
+def test_load_pdb_preserves_file_order(tmp_path: Any) -> None:
+    """Residues keep file order: np.unique() used to re-sort the chain."""
+    path = _write_backbone(tmp_path, "descending.pdb", [("A", 9, ""), ("A", 3, ""), ("A", 7, "")])
+    data = load_pdb(path)
+    assert list(data["res_ids"]) == [9, 3, 7]
+
+
+def test_load_pdb_no_complete_residue(tmp_path: Any) -> None:
+    """A chain without a single complete N/CA/C residue is an error, not empty arrays."""
+    import biotite.structure as stripe
+    import biotite.structure.io.pdb as pdb
+
+    atoms = [
+        stripe.Atom(
+            coord=[0, 0, 0], chain_id="A", res_id=1, res_name="ALA", atom_name="N", element="N"
+        ),
+        stripe.Atom(
+            coord=[1, 1, 1], chain_id="A", res_id=1, res_name="ALA", atom_name="CA", element="C"
+        ),
+    ]
+    file_path = str(tmp_path / "incomplete.pdb")
+    pdb_file = pdb.PDBFile()
+    pdb_file.set_structure(stripe.array(atoms))
+    pdb_file.write(file_path)
+
+    with pytest.raises(ValueError, match="complete N/CA/C backbone"):
+        load_pdb(file_path)
 
 
 def test_graph_features() -> None:
