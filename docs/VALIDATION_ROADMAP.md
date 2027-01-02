@@ -176,55 +176,87 @@ benchmarks; 9 unit tests.
 
 ### Tier 2: NESG Benchmark Expansion (~2–4 weeks)
 
-#### 2.1 Complete All 9 Li et al. 2023 Targets
+#### 2.1 Complete All 9 Li et al. 2023 Targets ✅ Done
 
-**Current status:** 2KHD ✅ (CSRMSD improvement demonstrated, BMRB 16238).
-2RN7 ✅ (BMRB 11017 corrected to 91 authentic shifts; benchmark redesigned as
-data-loading + convergence test — see note below).
-**Remaining:** 2KIW, 2KZV, 2L9R, 2LCI, 2M5O, 2M2L, 2M5Q.
-(Verify exact list against Li et al. 2023 Table 1 first.)
+**Status:** all nine targets benchmarked — `tests/scientific_benchmarks/test_nine_targets.py`.
+**9 of 9 improve CSRMSD on every one of five seeds**, against a criterion of ≥5 of 9.
+Mean reduction −4.4% ± 2.3%, whole-protein, over every available Cα shift.
 
-**Important note on 2RN7:**
-The 2RN7 benchmark does *not* assert CSRMSD improvement. The Gaussian
-soft-assignment CS predictor has near-zero gradient at canonical
-helix/strand positions — exactly where a good AlphaFold model sits —
-so there is no actionable gradient to exploit. This is an inherent
-limitation of the residue-agnostic predictor (see §1.1 results).
-CSRMSD improvement for 2RN7 requires either: (a) a residue-specific
-predictor (SPARTA+ upgrade), or (b) a starting model with larger
-deviations from the true structure. The 2KHD benchmark demonstrates
-genuine CSRMSD improvement and remains the primary improvement claim.
+| PDB | NESG | BMRB | Residues (shifts) | Initial | Final (n=5) | Δ |
+|-----|------|------|-------------------|---------|-------------|---|
+| 2HEQ | SR399   | 7175 | 70 (68)   | 1.450 ppm | 1.379 ± 0.006 ppm | −4.9% |
+| 2KBN | MaR214A | 16051 | 100 (98)  | 1.278 ppm | 1.190 ± 0.001 ppm | −6.9% |
+| 2KHD | VcR52   | 16238 | 100 (96)  | 1.354 ppm | 1.317 ± 0.002 ppm | −2.8% |
+| 2KIW | ShR105F | 16298 | 103 (101) | 1.826 ppm | 1.790 ± 0.010 ppm | −2.0% |
+| 2KJR | FR629A  | 16338 | 85 (83)   | 1.267 ppm | 1.217 ± 0.003 ppm | −3.9% |
+| 2KOB | QlR8A   | 16498 | 100 (98)  | 2.034 ppm | 1.981 ± 0.004 ppm | −2.6% |
+| 2KZV | CvR118A | 17020 | 83 (81)   | 1.563 ppm | 1.516 ± 0.003 ppm | −3.1% |
+| 2MA6 | HR8700A | 19329 | 58 (56)   | 1.953 ppm | 1.868 ± 0.004 ppm | −4.4% |
+| 2RN7 | SfR125  | 11017 | 108 (91)  | 1.671 ppm | 1.521 ± 0.004 ppm | −9.0% |
 
-**What to do for each new target:**
-1. Download AlphaFold2 model from AF DB or generate with ColabFold
-2. Download Cα shifts from corresponding BMRB entry
-3. Check initial CSRMSD — targets with >1 ppm initial CSRMSD are better
-   candidates for improvement (the Gaussian predictor has gradient signal)
-4. Run `test_2khd.py`-style benchmark; record initial and final CSRMSD
+**The target list in earlier versions of this section was wrong.** It named
+2KIW, 2KZV, 2L9R, 2LCI, 2M5O, 2M2L and 2M5Q as remaining. Only the first two
+are in the blind set. 2LCI is a 134-residue de novo design with no UniProt
+entry, so no AlphaFold DB model exists for it; 2M5Q is a 30-residue lipidated
+glucagon analog in d-TFE; 2L9R, 2M5O and 2M2L are unrelated NMR structures.
+The note to "verify against Table 1 first" was well placed.
 
-**Why it matters:**
-Two proteins is not a statistically meaningful sample. Nine proteins
-covering diverse folds (α, β, α/β) is the minimum for a credible claim.
+**Li et al. Table 1 itself prints one wrong accession.** 2HEQ is listed as BMRB
+7155, which is a 14-residue peptide ("helix G (lys 124-137)"). The correct
+entry is 7175, B. subtilis YorP. 2HEQ is the only one of the nine absent from
+BMRB's `adit_nmr_matched_pdb_bmrb_entry_ids.csv`, which is why it was not
+caught. Using 7155 would have fit a 70-residue protein to a peptide's shifts.
 
-**Success criterion:**
-Improvement in CSRMSD for ≥5/9 targets (acknowledging that high-quality
-AlphaFold models leave little headroom above the predictor floor). Report
-mean ± SD reduction across targets where improvement is measurable.
+**What the small improvements mean.** 2–9% is not a weak optimizer. 2RN7, the
+best of the nine at −9.0%, lands 0.02 ppm above the predictor-to-predictor RMSD
+of 1.504 ppm, i.e. essentially at the floor the residue-agnostic Cα predictor
+imposes. The ceiling, not the refinement, is what limits the set. §1.1's
+SPARTA+ upgrade is the thing that would move these numbers.
+
+**Earlier prior that did not hold up.** This section used to predict that
+targets with >1 ppm initial CSRMSD would be the better candidates, the
+Gaussian predictor having more gradient there. All eight new targets start
+above 1.25 ppm and all improve, but by less than 2KHD's helical-core subset
+does from 0.43 ppm. Initial CSRMSD did not predict the size of the gain.
+
+**Protocol.** One configuration for all nine — `optax.clip_by_global_norm(1.0)`
++ `adamw(5e-4)`, 300 steps, weights 1.0/0.1/0.01, hidden 64, 3 layers, seeds
+(42, 0, 1, 2, 3). Nothing is tuned per target; per-target hyperparameters would
+let any "k of 9" be manufactured. Convergence is asserted per target, not
+assumed, so a target that merely ran out of steps cannot be recorded as
+"did not improve".
+
+**Data.** `tests/scientific_benchmarks/data/README.md` records provenance for
+all nine, with a `fetch_targets.py` that regenerates them. Provenance for 2KHD
+and 2RN7 had never been recorded; the script reproduces both atom-for-atom
+(769 and 889 atoms, max deviation 0.0000 Å, every shift value identical),
+which is what licenses trusting it for the seven new targets.
 
 ---
 
-#### 2.2 Whole-Protein CSRMSD (Not Just Subset)
+#### 2.2 Whole-Protein CSRMSD (Not Just Subset) — partly done
 
-**Current state:**
-2KHD uses 17/108 residues; 2RN7 uses 91 residues (now corrected) but
-only those assigned in BMRB 11017.
+**Done:** `test_nine_targets.py` uses the full BMRB Cα assignment for every
+target, all nine of them, excluding only the two chain termini, which have no
+φ/ψ pair and so cannot be scored at all.
+
+**Still outstanding:** `test_2khd.py` continues to measure 17 of the 97 Cα
+shifts in BMRB 16238, covering residues 4–20. (The earlier note here said
+"17/108 residues"; 2KHD is 100 residues, and the 17 is a count of shifts, not
+of residues with data — 96 residues have usable shifts.)
+
+**Why it matters more than it looks.** That subset is a well-ordered helical
+core, and restricting to it changes the headline number by an order of
+magnitude: 2KHD improves **47.8% on residues 4–20 and 2.8% on the whole
+protein**, same model, same refinement, same seeds. The subset figure is the
+one earlier releases published. It is kept and labelled rather than retracted,
+but it should not be read as the method's performance.
 
 **What to do:**
-Use the full BMRB chemical shift assignment for each target, not just
-a curated subset. Report CSRMSD separately for:
-- Residues with experimental data (observed CSRMSD)
-- Secondary structure elements only
-- The full chain (predicted vs. expected using random-coil baseline)
+- Decide whether `test_2khd.py` should move to the full assignment, which would
+  retire the −47.8% figure.
+- Report CSRMSD separately for secondary-structure elements and for the full
+  chain against the random-coil baseline, which remains undone for all nine.
 
 ---
 
@@ -385,10 +417,18 @@ component with explicit references:
 Add `docs/benchmarks.md` as a living table of results:
 
 ```markdown
-| Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
-|--------|------|----------|------|----------------|--------------|---|-------|
-| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ± 0.000 ppm | −47.8% ± 0.1%, 5/5 seeds | n=5 |
-| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.521 ± 0.004 ppm | −9.0% ± 0.2%, 5/5 seeds | n=5 |
+| Target | Residues (shifts) | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
+|--------|-------------------|------|----------------|--------------|---|-------|
+| 2HEQ   | 70 (68)   | 7175 | 1.450 ppm | 1.379 ± 0.006 ppm | −4.9%, 5/5 seeds | n=5 |
+| 2KBN   | 100 (98)  | 16051| 1.278 ppm | 1.190 ± 0.001 ppm | −6.9%, 5/5 seeds | n=5 |
+| 2KHD   | 100 (96)  | 16238| 1.354 ppm | 1.317 ± 0.002 ppm | −2.8%, 5/5 seeds | n=5 |
+| 2KIW   | 103 (101) | 16298| 1.826 ppm | 1.790 ± 0.010 ppm | −2.0%, 5/5 seeds | n=5 |
+| 2KJR   | 85 (83)   | 16338| 1.267 ppm | 1.217 ± 0.003 ppm | −3.9%, 5/5 seeds | n=5 |
+| 2KOB   | 100 (98)  | 16498| 2.034 ppm | 1.981 ± 0.004 ppm | −2.6%, 5/5 seeds | n=5 |
+| 2KZV   | 83 (81)   | 17020| 1.563 ppm | 1.516 ± 0.003 ppm | −3.1%, 5/5 seeds | n=5 |
+| 2MA6   | 58 (56)   | 19329| 1.953 ppm | 1.868 ± 0.004 ppm | −4.4%, 5/5 seeds | n=5 |
+| 2RN7   | 108 (91)  | 11017| 1.671 ppm | 1.521 ± 0.004 ppm | −9.0%, 5/5 seeds | n=5 |
+| 2KHD (4–20 subset) | 100 (17) | 16238| 0.427 ppm | 0.223 ± 0.000 ppm | −47.8%, 5/5 seeds | n=5 |
 ```
 
 This forces honest tracking of which results are reproducible and
@@ -458,7 +498,7 @@ easier to follow.
 | 2 | Predictor parity — synth-nmr reference | 2–3 days | Quantifies the #1 approximation | ✅ Done (`a858e30`) |
 | 3 | CRYSOL/FoXS SAXS parity | 2–3 days | Quantifies the #2 approximation | ⬜ |
 | 4 | Known Limitations doc | 1 day | Essential for honest use | ⬜ |
-| 5 | Expand NESG to all 9 targets | 1–2 weeks | Core credibility claim | ⬜ (2/9 done) |
+| 5 | Expand NESG to all 9 targets | 1–2 weeks | Core credibility claim | ✅ Done (§2.1, 9/9 improve) |
 | 6 | Multi-seed statistical tests | 3 days | Required for any publication | ✅ Done (§2.3) |
 | 7 | Real MolProbity before/after | 3 days | Strongest external proof | ⬜ |
 | 8 | Real PSVS submission | 1 day | Validates the entire PSVS pipeline | ⬜ |
@@ -469,9 +509,18 @@ easier to follow.
 | 13 | Tutorial notebook | 2 days | User adoption | ⬜ |
 | 14 | API reference + methodology doc | 3 days | Long-term maintainability | ⬜ |
 
-> **Next recommended step:** §2.1 expansion to additional NESG targets
-> (prioritise targets where the AlphaFold model has initial CSRMSD > 1 ppm,
-> where the Gaussian predictor has actionable gradient signal). With §1.3 and
-> §2.3 done, the binding constraint on every published figure is that it rests
-> on two targets: more seeds per target no longer adds anything, and more
-> targets is what the success criterion in §2.1 needs.
+> **Next recommended step:** §1.1a, the SPARTA+ residue-specific predictor
+> parity check (row 11), and then the predictor upgrade itself.
+>
+> With §2.1 done the sample is no longer the binding constraint: nine targets
+> improve on every seed, so the direction of the effect is settled. What limits
+> the result now is its **size**. The whole set improves by 2–9%, and 2RN7, the
+> best of the nine, sits 0.02 ppm above the predictor-to-predictor RMSD — i.e.
+> essentially on the floor the residue-agnostic Cα predictor imposes. No amount
+> of optimizer work moves a number that is already at the ceiling of what the
+> objective can see. Raising the ceiling is the next real step.
+>
+> Rows 7 and 8 (real MolProbity and PSVS runs) remain the strongest available
+> external evidence and are each a few days' work: `ramachandran_penalty` is
+> trained to minimise itself, so an improvement in it proves little, and
+> `test_psvs_improvement.py` still runs on entirely synthetic data.

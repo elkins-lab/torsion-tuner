@@ -8,6 +8,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **All nine Li et al. 2023 blind NMR targets are benchmarked** (VALIDATION_ROADMAP section 2.1),
+  adding 2HEQ, 2KBN, 2KIW, 2KJR, 2KOB, 2KZV and 2MA6 to the two already present.
+  `test_nine_targets.py` runs one protocol over all of them -- same optimizer, learning rate,
+  300 steps, loss weights, architecture and five seeds, nothing tuned per target, since
+  per-target hyperparameters would let any "k of 9" be manufactured. **CSRMSD improves on 9 of
+  9 targets on every one of five seeds**, against a criterion of 5 of 9; mean reduction
+  -4.4% +/- 2.3%, whole-protein, over every available Ca shift. Convergence is asserted per
+  target so a target that merely ran out of steps cannot be recorded as not improving.
+- **Data provenance, which did not exist.** `tests/scientific_benchmarks/data/README.md` and a
+  committed `fetch_targets.py` that regenerates all nine targets from AlphaFold DB and BMRB.
+  Neither bundled target had recorded where it came from. The script reproduces both
+  atom-for-atom -- all 769 atoms of 2KHD and all 889 of 2RN7, maximum coordinate deviation
+  0.0000 A, every shift value identical -- which is what licenses trusting it for the seven new
+  targets. The two original directories are kept as they were rather than regenerated.
+  AlphaFold DB no longer serves v4; v6 coordinates are byte-identical for all nine, so no figure
+  changes because of the version.
+
+### Fixed in the documentation
+- **The roadmap's list of remaining targets was wrong.** It named 2KIW, 2KZV, 2L9R, 2LCI, 2M5O,
+  2M2L and 2M5Q; only the first two are in the blind set. 2LCI is a 134-residue de novo design
+  with no UniProt entry, so no AlphaFold model exists for it, and 2M5Q is a 30-residue lipidated
+  glucagon analog. Its own note to "verify against Li et al. Table 1 first" was well placed.
+- **Li et al. Table 1 prints the wrong BMRB accession for 2HEQ**: 7155 is a 14-residue peptide,
+  "helix G (lys 124-137)". The correct entry is 7175, B. subtilis YorP. 2HEQ is the only one of
+  the nine missing from BMRB's own matched PDB/BMRB id mapping, which is how it went unnoticed;
+  using the printed value would have fit a 70-residue protein to a peptide's shifts.
+- **2KHD's -47.8% is a 17-shift subset, and is now labelled as one.** BMRB 16238 holds 97 Ca
+  shifts; `test_2khd.py` uses 17 of them, covering residues 4-20, a well-ordered helical core.
+  On the whole protein the same model and refinement give 1.354 -> 1.317 ppm, **-2.8%**, in line
+  with the other eight targets. The subset figure is kept because it is what that benchmark has
+  always measured and what earlier releases published, not because it is the better measure; the
+  docs now print both and say what each one measures. See section 2.2.
+- The roadmap's prediction that targets starting above 1 ppm CSRMSD would improve most did not
+  hold: all eight new targets start above 1.25 ppm and all improve, but by less than 2KHD's
+  subset does from 0.43 ppm. Initial CSRMSD did not predict the size of the gain.
+- The stale note claiming 2RN7 cannot improve for want of gradient is removed along with the old
+  section 2.1 text; it was already contradicted by the bounded-delta work.
 - **Refinement is verified never to move a peptide bond** (VALIDATION_ROADMAP section 1.3).
   `rebuild_backbone` writes the predicted deltas only at the phi and psi indices, so omega should
   come out bit-for-bit unchanged; that was assumed but never enforced, and an off-by-one in the
