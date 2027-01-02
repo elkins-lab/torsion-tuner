@@ -15,6 +15,7 @@
 | 2026-05-26 | §1.1 Predictor parity (synth-nmr) | `a858e30` | `test_synth_nmr_predictor_parity_2khd/2rn7` — see results below |
 | 2027-01-01 | Fix φ/ψ residue pairing | `25c730a` (#5) | `dihedrals[2::3]` / `[0::3]` paired φ_i+1 with ψ_i; replaced by `extract_phi_psi` (residues 2..N-1), verified against Biotite's `dihedral_backbone` |
 | 2027-01-02 | Re-measure §1.1 and 2KHD | — | All figures below re-measured after the pairing fix; 2KHD improvement strengthened (−33% → −41%) |
+| 2027-01-02 | Fix Ramachandran periodicity | pending (#12) | Distances to the favored regions were linear, not round the circle; a residue at psi = -175 deg scored 6.23 instead of 0.78. 2KHD improvement now −42%; 2RN7 convergence check recalibrated, since the old 80% bar was measured against a step-0 loss the bug inflated |
 
 ---
 
@@ -320,8 +321,8 @@ Add `docs/benchmarks.md` as a living table of results:
 ```markdown
 | Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 |--------|------|----------|------|----------------|--------------|---|-------|
-| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.251 ppm    | −41% | n=1 |
-| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 2.411 ppm    | worse, not asserted | n=1 |
+| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.248 ppm    | −42% | n=1 |
+| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 2.404 ppm    | worse, not asserted | n=1 |
 ```
 
 This forces honest tracking of which results are reproducible and
