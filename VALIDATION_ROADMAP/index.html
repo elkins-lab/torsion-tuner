@@ -1589,8 +1589,14 @@ peer-reviewable, reproducible structural biology tool.</p>
 <tr>
 <td>2027-01-02</td>
 <td>Fix Ramachandran periodicity</td>
-<td>pending (#12)</td>
+<td><code>82ab5b5</code> (#12)</td>
 <td>Distances to the favored regions were linear, not round the circle; a residue at psi = -175 deg scored 6.23 instead of 0.78. 2KHD improvement now −42%; 2RN7 convergence check recalibrated, since the old 80% bar was measured against a step-0 loss the bug inflated</td>
+</tr>
+<tr>
+<td>2027-01-02</td>
+<td>Bound the torsion deltas; mean aggregation</td>
+<td>pending</td>
+<td>The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; <code>max_delta * tanh</code> with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps <code>tanh</code> out of saturation. Benchmarks run to convergence: 2KHD −48%, and <strong>2RN7 improves for the first time</strong> (1.671 → 1.519 ppm)</td>
 </tr>
 </tbody>
 </table>
@@ -1658,9 +1664,14 @@ directions on the two targets (2KHD 0.54 → 0.44 ppm, 2RN7 1.10 → 1.50 ppm).<
 - The 1.50 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
   SS-assignment disagreement at helix/coil boundaries — the dominant source
   of empirical predictor error for mixed-SS proteins.
-- The ~1.7 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
-  offsets as the primary accuracy bottleneck. This also explains the gradient-
-  vanishing problem in training (see 2RN7 benchmark redesign).</p>
+- The ~1.5 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
+  offsets as the primary accuracy bottleneck: the refined structure reaches
+  1.519 ppm, within 0.02 ppm of the predictor-to-predictor figure, so almost
+  all of the residual is predictor error rather than structural error.
+  This floor, not a vanishing gradient, is what limits 2RN7. The earlier
+  "gradient-vanishing" reading of that benchmark was wrong — training was in
+  fact diverging, with unbounded torsion deltas reaching 12 full turns; once
+  the deltas are bounded, 2RN7 improves (see the 2027-01-02 entry above).</p>
 <p><strong>Remaining stretch goal — true SPARTA+ comparison:</strong>
 SPARTA+ (Bax lab) uses database mining to predict residue-specific offsets
 rather than a single mean. A comparison against SPARTA+ would quantify the
@@ -1732,9 +1743,9 @@ genuine CSRMSD improvement and remains the primary improvement claim.</p>
 Two proteins is not a statistically meaningful sample. Nine proteins
 covering diverse folds (α, β, α/β) is the minimum for a credible claim.</p>
 <p><strong>Success criterion:</strong>
-Improvement in CSRMSD for ≥5/9 targets (acknowledging the gradient-
-vanishing limitation for high-quality AlphaFold models). Report mean ± SD
-reduction across targets where improvement is measurable.</p>
+Improvement in CSRMSD for ≥5/9 targets (acknowledging that high-quality
+AlphaFold models leave little headroom above the predictor floor). Report
+mean ± SD reduction across targets where improvement is measurable.</p>
 <hr />
 <h4 id="22-whole-protein-csrmsd-not-just-subset">2.2 Whole-Protein CSRMSD (Not Just Subset)</h4>
 <p><strong>Current state:</strong>
@@ -1875,8 +1886,8 @@ component with explicit references:</p>
 <p>Add <code>docs/benchmarks.md</code> as a living table of results:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>| Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>|--------|------|----------|------|----------------|--------------|---|-------|
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.248 ppm    | −42% | n=1 |
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 2.404 ppm    | worse, not asserted | n=1 |
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ppm    | −48% | n=1 |
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.519 ppm    | −9%, not asserted | n=1 |
 </code></pre></div>
 <p>This forces honest tracking of which results are reproducible and
 which remain preliminary (n=1).</p>

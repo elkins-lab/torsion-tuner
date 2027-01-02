@@ -1054,7 +1054,18 @@
 
         <p>The main Graph Neural Network model for structural refinement.</p>
 <p>It consists of several GNN layers followed by an output head that predicts
-delta dihedrals for each residue.</p>
+delta dihedrals for each residue, squashed to +/- <code>max_delta</code> radians.</p>
+<p>The bound is what makes the prediction a <em>nudge</em>. Torsions are periodic, so
+an unbounded head is free to wander several full turns round the circle: the
+kinematics and the shift predictor see only the angle modulo 2*pi, and
+nothing in the data terms objects. Only <code>mean(deltas ** 2)</code> does, and it
+objects to the winding number rather than to the size of the adjustment.
+Unbounded, the deltas reached 76 radians -- twelve turns -- on the 2RN7
+benchmark, and the resulting tug of war against that penalty made the
+training loss oscillate by a factor of two between neighbouring steps.</p>
+<p>The output head starts at zero, so refinement begins at the input structure
+and grows outward. Without that the squashing function starts saturated,
+where its gradient vanishes.</p>
 
 
 
@@ -1065,87 +1076,143 @@ delta dihedrals for each residue.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>torsiontuner/model.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-63">63</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-64">64</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-65">65</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-66">66</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-67">67</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-68">68</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-69">69</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-70">70</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-88">88</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-90">90</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-91">91</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-93">93</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-94">94</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-96">96</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-97">97</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-98">98</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-99">99</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-59" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-59"></a><span class="k">class</span><span class="w"> </span><span class="nc">FineTunerGNN</span><span class="p">(</span><span class="n">eqx</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-60" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-60"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-61" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-61"></a><span class="sd">    The main Graph Neural Network model for structural refinement.</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-62" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-62"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-63" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-63"></a><span class="sd">    It consists of several GNN layers followed by an output head that predicts</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-64" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-64"></a><span class="sd">    delta dihedrals for each residue.</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-65" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-65"></a><span class="sd">    """</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-66" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-66"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-67" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-67"></a>    <span class="n">layers</span><span class="p">:</span> <span class="nb">list</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-68" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-68"></a>    <span class="n">output_head</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-69" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-69"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-70" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-70"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-71" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-71"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">node_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_layers</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-72" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-72"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-73" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-73"></a>        <span class="n">keys</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">n_layers</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-74" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-74"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">[]</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-75" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-75"></a>        <span class="n">curr_dim</span> <span class="o">=</span> <span class="n">node_dim</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-76" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-76"></a>        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_layers</span><span class="p">):</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-77" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-77"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">GNNLayer</span><span class="p">(</span><span class="n">curr_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-78" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-78"></a>            <span class="n">curr_dim</span> <span class="o">=</span> <span class="n">hidden_dim</span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-73"> 73</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-74"> 74</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-75"> 75</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-76"> 76</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-77"> 77</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-78"> 78</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-79"> 79</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-80"> 80</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-81"> 81</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-82"> 82</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-83"> 83</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-84"> 84</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-85"> 85</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-86"> 86</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-115">115</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-116">116</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-117">117</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-118">118</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-119">119</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-120">120</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-121">121</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-135">135</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-136">136</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-137">137</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-138">138</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN--source--__codelineno-0-141">141</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-73" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-73"></a><span class="k">class</span><span class="w"> </span><span class="nc">FineTunerGNN</span><span class="p">(</span><span class="n">eqx</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-74" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-74"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-75" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-75"></a><span class="sd">    The main Graph Neural Network model for structural refinement.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-76" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-76"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-77" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-77"></a><span class="sd">    It consists of several GNN layers followed by an output head that predicts</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-78" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-78"></a><span class="sd">    delta dihedrals for each residue, squashed to +/- ``max_delta`` radians.</span>
 <a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-79" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-79"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-80" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-80"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">output_head</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_dim</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-81" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-81"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-82" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-82"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-83" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-83"></a><span class="w">        </span><span class="sd">"""</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-84" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-84"></a><span class="sd">        Predict structural adjustments.</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-85" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-85"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-86" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-86"></a><span class="sd">        Args:</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-87" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-87"></a><span class="sd">            x: Input node features (one-hot residue types).</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-88" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-88"></a><span class="sd">            adj: Adjacency matrix (sequential + spatial).</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-89" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-89"></a><span class="sd">            edge_features: Edge features (normalized distances).</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-90" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-90"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-91" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-91"></a><span class="sd">        Returns:</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-92" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-92"></a><span class="sd">            Predicted delta dihedrals (delta_phi, delta_psi) for each residue.</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-93" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-93"></a><span class="sd">        """</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-94" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-94"></a>        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-95" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-95"></a>            <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">)</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-96" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-96"></a>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-97" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-97"></a>        <span class="c1"># Predict delta dihedrals</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-98" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-98"></a>        <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_head</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
-<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-99" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-99"></a>        <span class="k">return</span> <span class="n">out</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-80" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-80"></a><span class="sd">    The bound is what makes the prediction a *nudge*. Torsions are periodic, so</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-81" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-81"></a><span class="sd">    an unbounded head is free to wander several full turns round the circle: the</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-82" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-82"></a><span class="sd">    kinematics and the shift predictor see only the angle modulo 2*pi, and</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-83" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-83"></a><span class="sd">    nothing in the data terms objects. Only ``mean(deltas ** 2)`` does, and it</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-84" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-84"></a><span class="sd">    objects to the winding number rather than to the size of the adjustment.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-85" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-85"></a><span class="sd">    Unbounded, the deltas reached 76 radians -- twelve turns -- on the 2RN7</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-86" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-86"></a><span class="sd">    benchmark, and the resulting tug of war against that penalty made the</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-87" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-87"></a><span class="sd">    training loss oscillate by a factor of two between neighbouring steps.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-88" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-88"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-89" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-89"></a><span class="sd">    The output head starts at zero, so refinement begins at the input structure</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-90" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-90"></a><span class="sd">    and grows outward. Without that the squashing function starts saturated,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-91" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-91"></a><span class="sd">    where its gradient vanishes.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-92" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-92"></a><span class="sd">    """</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-93" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-93"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-94" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-94"></a>    <span class="n">layers</span><span class="p">:</span> <span class="nb">list</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-95" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-95"></a>    <span class="n">output_head</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-96" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-96"></a>    <span class="n">max_delta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">static</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-97" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-97"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-98" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-98"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-99" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-99"></a>        <span class="bp">self</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-100" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-100"></a>        <span class="n">node_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-101" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-101"></a>        <span class="n">hidden_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-102" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-102"></a>        <span class="n">out_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-103" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-103"></a>        <span class="n">n_layers</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-104" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-104"></a>        <span class="n">key</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-105" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-105"></a>        <span class="n">max_delta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_DELTA</span><span class="p">,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-106" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-106"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-107" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-107"></a>        <span class="n">keys</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">n_layers</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-108" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-108"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">layers</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-109" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-109"></a>        <span class="n">curr_dim</span> <span class="o">=</span> <span class="n">node_dim</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-110" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-110"></a>        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_layers</span><span class="p">):</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-111" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-111"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">GNNLayer</span><span class="p">(</span><span class="n">curr_dim</span><span class="p">,</span> <span class="n">hidden_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-112" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-112"></a>            <span class="n">curr_dim</span> <span class="o">=</span> <span class="n">hidden_dim</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-113" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-113"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-114" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-114"></a>        <span class="n">head</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">hidden_dim</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-115" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-115"></a>        <span class="c1"># Start from "no adjustment": zero weights keep tanh off its saturated</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-116" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-116"></a>        <span class="c1"># tails, where the gradient is zero.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-117" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-117"></a>        <span class="n">head</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">tree_at</span><span class="p">(</span><span class="k">lambda</span> <span class="n">h</span><span class="p">:</span> <span class="n">h</span><span class="o">.</span><span class="n">weight</span><span class="p">,</span> <span class="n">head</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">head</span><span class="o">.</span><span class="n">weight</span><span class="p">))</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-118" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-118"></a>        <span class="k">if</span> <span class="n">head</span><span class="o">.</span><span class="n">bias</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-119" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-119"></a>            <span class="n">head</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">tree_at</span><span class="p">(</span><span class="k">lambda</span> <span class="n">h</span><span class="p">:</span> <span class="n">h</span><span class="o">.</span><span class="n">bias</span><span class="p">,</span> <span class="n">head</span><span class="p">,</span> <span class="n">jnp</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">head</span><span class="o">.</span><span class="n">bias</span><span class="p">))</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-120" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-120"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">output_head</span> <span class="o">=</span> <span class="n">head</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-121" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-121"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">max_delta</span> <span class="o">=</span> <span class="n">max_delta</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-122" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-122"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-123" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-123"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-124" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-124"></a><span class="w">        </span><span class="sd">"""</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-125" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-125"></a><span class="sd">        Predict structural adjustments.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-126" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-126"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-127" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-127"></a><span class="sd">        Args:</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-128" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-128"></a><span class="sd">            x: Input node features (one-hot residue types).</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-129" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-129"></a><span class="sd">            adj: Adjacency matrix (sequential + spatial).</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-130" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-130"></a><span class="sd">            edge_features: Edge features (normalized distances).</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-131" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-131"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-132" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-132"></a><span class="sd">        Returns:</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-133" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-133"></a><span class="sd">            Predicted delta dihedrals (delta_phi, delta_psi) for each residue,</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-134" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-134"></a><span class="sd">            each in (-max_delta, +max_delta) radians.</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-135" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-135"></a><span class="sd">        """</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-136" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-136"></a>        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-137" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-137"></a>            <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">)</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-138" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-138"></a>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-139" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-139"></a>        <span class="c1"># Predict delta dihedrals, bounded to +/- max_delta radians</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-140" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-140"></a>        <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_head</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
+<a id="torsiontuner.model.FineTunerGNN--source--__codelineno-0-141" name="torsiontuner.model.FineTunerGNN--source--__codelineno-0-141"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_delta</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
               </details>
 
@@ -1254,7 +1321,17 @@ delta dihedrals for each residue.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Predicted delta dihedrals (delta_phi, delta_psi) for each residue.</p>
+                <p>Predicted delta dihedrals (delta_phi, delta_psi) for each residue,</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="jax.numpy.ndarray">ndarray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>each in (-max_delta, +max_delta) radians.</p>
               </div>
             </td>
           </tr>
@@ -1264,41 +1341,43 @@ delta dihedrals for each residue.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>torsiontuner/model.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-85">85</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-86">86</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-87">87</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-88">88</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-89">89</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-90">90</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-91">91</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-93">93</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-94">94</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-96">96</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-97">97</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-98">98</a></span>
-<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-99">99</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-82" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-82"></a><span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-83" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-83"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-84" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-84"></a><span class="sd">    Predict structural adjustments.</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-85" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-85"></a>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-86" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-86"></a><span class="sd">    Args:</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-87" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-87"></a><span class="sd">        x: Input node features (one-hot residue types).</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-88" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-88"></a><span class="sd">        adj: Adjacency matrix (sequential + spatial).</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-89" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-89"></a><span class="sd">        edge_features: Edge features (normalized distances).</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-90" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-90"></a>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-91" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-91"></a><span class="sd">    Returns:</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-92" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-92"></a><span class="sd">        Predicted delta dihedrals (delta_phi, delta_psi) for each residue.</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-93" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-93"></a><span class="sd">    """</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-94" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-94"></a>    <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-95" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-95"></a>        <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">)</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-96" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-96"></a>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-97" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-97"></a>    <span class="c1"># Predict delta dihedrals</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-98" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-98"></a>    <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_head</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
-<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-99" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-99"></a>    <span class="k">return</span> <span class="n">out</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-123">123</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-124">124</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-125">125</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-126">126</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-127">127</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-128">128</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-134">134</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-135">135</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-136">136</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-137">137</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-138">138</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-139">139</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-141">141</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-123" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-123"></a><span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-124" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-124"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-125" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-125"></a><span class="sd">    Predict structural adjustments.</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-126" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-126"></a>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-127" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-127"></a><span class="sd">    Args:</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-128" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-128"></a><span class="sd">        x: Input node features (one-hot residue types).</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-129" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-129"></a><span class="sd">        adj: Adjacency matrix (sequential + spatial).</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-130" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-130"></a><span class="sd">        edge_features: Edge features (normalized distances).</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-131" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-131"></a>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-132" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-132"></a><span class="sd">    Returns:</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-133" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-133"></a><span class="sd">        Predicted delta dihedrals (delta_phi, delta_psi) for each residue,</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-134" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-134"></a><span class="sd">        each in (-max_delta, +max_delta) radians.</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-135" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-135"></a><span class="sd">    """</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-136" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-136"></a>    <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-137" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-137"></a>        <span class="n">x</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">adj</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">)</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-138" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-138"></a>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-139" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-139"></a>    <span class="c1"># Predict delta dihedrals, bounded to +/- max_delta radians</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-140" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-140"></a>    <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output_head</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
+<a id="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-141" name="torsiontuner.model.FineTunerGNN.__call__--source--__codelineno-0-141"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_delta</span> <span class="o">*</span> <span class="n">jnp</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -1331,7 +1410,7 @@ delta dihedrals for each residue.</p>
 
 
         <p>A single Graph Neural Network layer that processes node and edge features.</p>
-<p>This layer uses message passing to update node representations by aggregating
+<p>This layer uses message passing to update node representations by averaging
 information from neighbors, weighted by edge features (e.g., distances).</p>
 
 
@@ -1343,10 +1422,7 @@ information from neighbors, weighted by edge features (e.g., distances).</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>torsiontuner/model.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-7"> 7</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-8"> 8</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-9"> 9</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-10">10</a></span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-10">10</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-11">11</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-12">12</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-13">13</a></span>
@@ -1392,56 +1468,81 @@ information from neighbors, weighted by edge features (e.g., distances).</p>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-53">53</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-54">54</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-56">56</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.GNNLayer--source--__codelineno-0-7" name="torsiontuner.model.GNNLayer--source--__codelineno-0-7"></a><span class="k">class</span><span class="w"> </span><span class="nc">GNNLayer</span><span class="p">(</span><span class="n">eqx</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-8" name="torsiontuner.model.GNNLayer--source--__codelineno-0-8"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-9" name="torsiontuner.model.GNNLayer--source--__codelineno-0-9"></a><span class="sd">    A single Graph Neural Network layer that processes node and edge features.</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-10" name="torsiontuner.model.GNNLayer--source--__codelineno-0-10"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-11" name="torsiontuner.model.GNNLayer--source--__codelineno-0-11"></a><span class="sd">    This layer uses message passing to update node representations by aggregating</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-12" name="torsiontuner.model.GNNLayer--source--__codelineno-0-12"></a><span class="sd">    information from neighbors, weighted by edge features (e.g., distances).</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-13" name="torsiontuner.model.GNNLayer--source--__codelineno-0-13"></a><span class="sd">    """</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-14" name="torsiontuner.model.GNNLayer--source--__codelineno-0-14"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-15" name="torsiontuner.model.GNNLayer--source--__codelineno-0-15"></a>    <span class="n">lin_node</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-16" name="torsiontuner.model.GNNLayer--source--__codelineno-0-16"></a>    <span class="n">lin_edge</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-17" name="torsiontuner.model.GNNLayer--source--__codelineno-0-17"></a>    <span class="n">lin_out</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-18" name="torsiontuner.model.GNNLayer--source--__codelineno-0-18"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-19" name="torsiontuner.model.GNNLayer--source--__codelineno-0-19"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-20" name="torsiontuner.model.GNNLayer--source--__codelineno-0-20"></a>        <span class="n">keys</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-21" name="torsiontuner.model.GNNLayer--source--__codelineno-0-21"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lin_node</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">node_dim</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-22" name="torsiontuner.model.GNNLayer--source--__codelineno-0-22"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lin_edge</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>  <span class="c1"># 1D edge feature: distance</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-23" name="torsiontuner.model.GNNLayer--source--__codelineno-0-23"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lin_out</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">out_dim</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-24" name="torsiontuner.model.GNNLayer--source--__codelineno-0-24"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-25" name="torsiontuner.model.GNNLayer--source--__codelineno-0-25"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-26" name="torsiontuner.model.GNNLayer--source--__codelineno-0-26"></a><span class="w">        </span><span class="sd">"""</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-27" name="torsiontuner.model.GNNLayer--source--__codelineno-0-27"></a><span class="sd">        Forward pass of the GNN layer.</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-28" name="torsiontuner.model.GNNLayer--source--__codelineno-0-28"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-29" name="torsiontuner.model.GNNLayer--source--__codelineno-0-29"></a><span class="sd">        Args:</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-30" name="torsiontuner.model.GNNLayer--source--__codelineno-0-30"></a><span class="sd">            x: Node features of shape (n_nodes, node_dim).</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-31" name="torsiontuner.model.GNNLayer--source--__codelineno-0-31"></a><span class="sd">            adj: Adjacency matrix of shape (n_nodes, n_nodes).</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-32" name="torsiontuner.model.GNNLayer--source--__codelineno-0-32"></a><span class="sd">            edge_features: Edge features of shape (n_nodes, n_nodes, 1).</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-33" name="torsiontuner.model.GNNLayer--source--__codelineno-0-33"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-34" name="torsiontuner.model.GNNLayer--source--__codelineno-0-34"></a><span class="sd">        Returns:</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-35" name="torsiontuner.model.GNNLayer--source--__codelineno-0-35"></a><span class="sd">            Updated node features of shape (n_nodes, out_dim).</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-36" name="torsiontuner.model.GNNLayer--source--__codelineno-0-36"></a><span class="sd">        """</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-37" name="torsiontuner.model.GNNLayer--source--__codelineno-0-37"></a>        <span class="n">h</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_node</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-38" name="torsiontuner.model.GNNLayer--source--__codelineno-0-38"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-39" name="torsiontuner.model.GNNLayer--source--__codelineno-0-39"></a>        <span class="c1"># Message passing with edge features</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-40" name="torsiontuner.model.GNNLayer--source--__codelineno-0-40"></a>        <span class="c1"># We can apply a linear transformation to edge features and use them as weights</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-41" name="torsiontuner.model.GNNLayer--source--__codelineno-0-41"></a>        <span class="c1"># or add them to the node messages.</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-42" name="torsiontuner.model.GNNLayer--source--__codelineno-0-42"></a>        <span class="c1"># Here: m_i = sum_j (adj_ij * (h_j + lin_edge(e_ij)))</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-43" name="torsiontuner.model.GNNLayer--source--__codelineno-0-43"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-44" name="torsiontuner.model.GNNLayer--source--__codelineno-0-44"></a>        <span class="c1"># Project edge features</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-45" name="torsiontuner.model.GNNLayer--source--__codelineno-0-45"></a>        <span class="n">e_proj</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_edge</span><span class="p">))(</span><span class="n">edge_features</span><span class="p">)</span>  <span class="c1"># (n, n, out_dim)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-46" name="torsiontuner.model.GNNLayer--source--__codelineno-0-46"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-47" name="torsiontuner.model.GNNLayer--source--__codelineno-0-47"></a>        <span class="c1"># Combine messages</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-48" name="torsiontuner.model.GNNLayer--source--__codelineno-0-48"></a>        <span class="c1"># h[None, :, :] has shape (1, n, out_dim)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-49" name="torsiontuner.model.GNNLayer--source--__codelineno-0-49"></a>        <span class="c1"># e_proj has shape (n, n, out_dim)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-50" name="torsiontuner.model.GNNLayer--source--__codelineno-0-50"></a>        <span class="n">messages</span> <span class="o">=</span> <span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">e_proj</span><span class="p">)</span> <span class="o">*</span> <span class="n">adj</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-51" name="torsiontuner.model.GNNLayer--source--__codelineno-0-51"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-52" name="torsiontuner.model.GNNLayer--source--__codelineno-0-52"></a>        <span class="n">m</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-53" name="torsiontuner.model.GNNLayer--source--__codelineno-0-53"></a>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-54" name="torsiontuner.model.GNNLayer--source--__codelineno-0-54"></a>        <span class="c1"># Update</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-55" name="torsiontuner.model.GNNLayer--source--__codelineno-0-55"></a>        <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">h</span> <span class="o">+</span> <span class="n">m</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-56" name="torsiontuner.model.GNNLayer--source--__codelineno-0-56"></a>        <span class="k">return</span> <span class="n">out</span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer--source--__codelineno-0-70">70</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.GNNLayer--source--__codelineno-0-10" name="torsiontuner.model.GNNLayer--source--__codelineno-0-10"></a><span class="k">class</span><span class="w"> </span><span class="nc">GNNLayer</span><span class="p">(</span><span class="n">eqx</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-11" name="torsiontuner.model.GNNLayer--source--__codelineno-0-11"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-12" name="torsiontuner.model.GNNLayer--source--__codelineno-0-12"></a><span class="sd">    A single Graph Neural Network layer that processes node and edge features.</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-13" name="torsiontuner.model.GNNLayer--source--__codelineno-0-13"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-14" name="torsiontuner.model.GNNLayer--source--__codelineno-0-14"></a><span class="sd">    This layer uses message passing to update node representations by averaging</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-15" name="torsiontuner.model.GNNLayer--source--__codelineno-0-15"></a><span class="sd">    information from neighbors, weighted by edge features (e.g., distances).</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-16" name="torsiontuner.model.GNNLayer--source--__codelineno-0-16"></a><span class="sd">    """</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-17" name="torsiontuner.model.GNNLayer--source--__codelineno-0-17"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-18" name="torsiontuner.model.GNNLayer--source--__codelineno-0-18"></a>    <span class="n">lin_node</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-19" name="torsiontuner.model.GNNLayer--source--__codelineno-0-19"></a>    <span class="n">lin_edge</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-20" name="torsiontuner.model.GNNLayer--source--__codelineno-0-20"></a>    <span class="n">lin_out</span><span class="p">:</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-21" name="torsiontuner.model.GNNLayer--source--__codelineno-0-21"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-22" name="torsiontuner.model.GNNLayer--source--__codelineno-0-22"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-23" name="torsiontuner.model.GNNLayer--source--__codelineno-0-23"></a>        <span class="n">keys</span> <span class="o">=</span> <span class="n">jr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-24" name="torsiontuner.model.GNNLayer--source--__codelineno-0-24"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lin_node</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">node_dim</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-25" name="torsiontuner.model.GNNLayer--source--__codelineno-0-25"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lin_edge</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>  <span class="c1"># 1D edge feature: distance</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-26" name="torsiontuner.model.GNNLayer--source--__codelineno-0-26"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">lin_out</span> <span class="o">=</span> <span class="n">eqx</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Linear</span><span class="p">(</span><span class="n">out_dim</span><span class="p">,</span> <span class="n">out_dim</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">keys</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-27" name="torsiontuner.model.GNNLayer--source--__codelineno-0-27"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-28" name="torsiontuner.model.GNNLayer--source--__codelineno-0-28"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-29" name="torsiontuner.model.GNNLayer--source--__codelineno-0-29"></a><span class="w">        </span><span class="sd">"""</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-30" name="torsiontuner.model.GNNLayer--source--__codelineno-0-30"></a><span class="sd">        Forward pass of the GNN layer.</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-31" name="torsiontuner.model.GNNLayer--source--__codelineno-0-31"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-32" name="torsiontuner.model.GNNLayer--source--__codelineno-0-32"></a><span class="sd">        Args:</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-33" name="torsiontuner.model.GNNLayer--source--__codelineno-0-33"></a><span class="sd">            x: Node features of shape (n_nodes, node_dim).</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-34" name="torsiontuner.model.GNNLayer--source--__codelineno-0-34"></a><span class="sd">            adj: Adjacency matrix of shape (n_nodes, n_nodes).</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-35" name="torsiontuner.model.GNNLayer--source--__codelineno-0-35"></a><span class="sd">            edge_features: Edge features of shape (n_nodes, n_nodes, 1).</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-36" name="torsiontuner.model.GNNLayer--source--__codelineno-0-36"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-37" name="torsiontuner.model.GNNLayer--source--__codelineno-0-37"></a><span class="sd">        Returns:</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-38" name="torsiontuner.model.GNNLayer--source--__codelineno-0-38"></a><span class="sd">            Updated node features of shape (n_nodes, out_dim).</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-39" name="torsiontuner.model.GNNLayer--source--__codelineno-0-39"></a><span class="sd">        """</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-40" name="torsiontuner.model.GNNLayer--source--__codelineno-0-40"></a>        <span class="n">h</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_node</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-41" name="torsiontuner.model.GNNLayer--source--__codelineno-0-41"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-42" name="torsiontuner.model.GNNLayer--source--__codelineno-0-42"></a>        <span class="c1"># Message passing with edge features, averaged over each node's</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-43" name="torsiontuner.model.GNNLayer--source--__codelineno-0-43"></a>        <span class="c1"># neighbours:</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-44" name="torsiontuner.model.GNNLayer--source--__codelineno-0-44"></a>        <span class="c1">#</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-45" name="torsiontuner.model.GNNLayer--source--__codelineno-0-45"></a>        <span class="c1">#   m_i = (1 / |N(i)|) * sum_j adj_ij * (h_j + lin_edge(e_ij))</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-46" name="torsiontuner.model.GNNLayer--source--__codelineno-0-46"></a>        <span class="c1">#</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-47" name="torsiontuner.model.GNNLayer--source--__codelineno-0-47"></a>        <span class="c1"># The mean rather than the sum, because a residue's neighbour count</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-48" name="torsiontuner.model.GNNLayer--source--__codelineno-0-48"></a>        <span class="c1"># varies with how densely its part of the structure is packed -- the</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-49" name="torsiontuner.model.GNNLayer--source--__codelineno-0-49"></a>        <span class="c1"># 10 A contact cutoff gives a mean degree of about 13 on a globular</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-50" name="torsiontuner.model.GNNLayer--source--__codelineno-0-50"></a>        <span class="c1"># protein -- and summing lets activations grow with that count and with</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-51" name="torsiontuner.model.GNNLayer--source--__codelineno-0-51"></a>        <span class="c1"># depth. Three layers of unnormalised sums drove the output head far</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-52" name="torsiontuner.model.GNNLayer--source--__codelineno-0-52"></a>        <span class="c1"># into the saturated tails of its tanh, where the gradient is zero and</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-53" name="torsiontuner.model.GNNLayer--source--__codelineno-0-53"></a>        <span class="c1"># every residue pins to +/- max_delta.</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-54" name="torsiontuner.model.GNNLayer--source--__codelineno-0-54"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-55" name="torsiontuner.model.GNNLayer--source--__codelineno-0-55"></a>        <span class="c1"># Project edge features</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-56" name="torsiontuner.model.GNNLayer--source--__codelineno-0-56"></a>        <span class="n">e_proj</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_edge</span><span class="p">))(</span><span class="n">edge_features</span><span class="p">)</span>  <span class="c1"># (n, n, out_dim)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-57" name="torsiontuner.model.GNNLayer--source--__codelineno-0-57"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-58" name="torsiontuner.model.GNNLayer--source--__codelineno-0-58"></a>        <span class="c1"># Combine messages</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-59" name="torsiontuner.model.GNNLayer--source--__codelineno-0-59"></a>        <span class="c1"># h[None, :, :] has shape (1, n, out_dim)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-60" name="torsiontuner.model.GNNLayer--source--__codelineno-0-60"></a>        <span class="c1"># e_proj has shape (n, n, out_dim)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-61" name="torsiontuner.model.GNNLayer--source--__codelineno-0-61"></a>        <span class="n">messages</span> <span class="o">=</span> <span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">e_proj</span><span class="p">)</span> <span class="o">*</span> <span class="n">adj</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-62" name="torsiontuner.model.GNNLayer--source--__codelineno-0-62"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-63" name="torsiontuner.model.GNNLayer--source--__codelineno-0-63"></a>        <span class="c1"># Guard isolated nodes: a degree of zero would divide by zero, and such</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-64" name="torsiontuner.model.GNNLayer--source--__codelineno-0-64"></a>        <span class="c1"># a node simply receives no messages.</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-65" name="torsiontuner.model.GNNLayer--source--__codelineno-0-65"></a>        <span class="n">degree</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">adj</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-66" name="torsiontuner.model.GNNLayer--source--__codelineno-0-66"></a>        <span class="n">m</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">degree</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-67" name="torsiontuner.model.GNNLayer--source--__codelineno-0-67"></a>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-68" name="torsiontuner.model.GNNLayer--source--__codelineno-0-68"></a>        <span class="c1"># Update</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-69" name="torsiontuner.model.GNNLayer--source--__codelineno-0-69"></a>        <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">h</span> <span class="o">+</span> <span class="n">m</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer--source--__codelineno-0-70" name="torsiontuner.model.GNNLayer--source--__codelineno-0-70"></a>        <span class="k">return</span> <span class="n">out</span>
 </code></pre></div></td></tr></table></div>
               </details>
 
@@ -1560,10 +1661,7 @@ information from neighbors, weighted by edge features (e.g., distances).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>torsiontuner/model.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-28">28</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-28">28</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-29">29</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-30">30</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-31">31</a></span>
@@ -1591,38 +1689,63 @@ information from neighbors, weighted by edge features (e.g., distances).</p>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-53">53</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-54">54</a></span>
 <span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-56">56</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-25" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-25"></a><span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-26" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-26"></a><span class="w">    </span><span class="sd">"""</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-27" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-27"></a><span class="sd">    Forward pass of the GNN layer.</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-28" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-28"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-29" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-29"></a><span class="sd">    Args:</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-30" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-30"></a><span class="sd">        x: Node features of shape (n_nodes, node_dim).</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-31" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-31"></a><span class="sd">        adj: Adjacency matrix of shape (n_nodes, n_nodes).</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-32" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-32"></a><span class="sd">        edge_features: Edge features of shape (n_nodes, n_nodes, 1).</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-33" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-33"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-34" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-34"></a><span class="sd">    Returns:</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-35" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-35"></a><span class="sd">        Updated node features of shape (n_nodes, out_dim).</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-36" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-36"></a><span class="sd">    """</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-37" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-37"></a>    <span class="n">h</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_node</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-38" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-38"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-39" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-39"></a>    <span class="c1"># Message passing with edge features</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-40" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-40"></a>    <span class="c1"># We can apply a linear transformation to edge features and use them as weights</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-41" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-41"></a>    <span class="c1"># or add them to the node messages.</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-42" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-42"></a>    <span class="c1"># Here: m_i = sum_j (adj_ij * (h_j + lin_edge(e_ij)))</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-43" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-43"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-44" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-44"></a>    <span class="c1"># Project edge features</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-45" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-45"></a>    <span class="n">e_proj</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_edge</span><span class="p">))(</span><span class="n">edge_features</span><span class="p">)</span>  <span class="c1"># (n, n, out_dim)</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-46" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-46"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-47" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-47"></a>    <span class="c1"># Combine messages</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-48" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-48"></a>    <span class="c1"># h[None, :, :] has shape (1, n, out_dim)</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-49" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-49"></a>    <span class="c1"># e_proj has shape (n, n, out_dim)</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-50" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-50"></a>    <span class="n">messages</span> <span class="o">=</span> <span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">e_proj</span><span class="p">)</span> <span class="o">*</span> <span class="n">adj</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-51" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-51"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-52" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-52"></a>    <span class="n">m</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-53" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-53"></a>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-54" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-54"></a>    <span class="c1"># Update</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-55" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-55"></a>    <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">h</span> <span class="o">+</span> <span class="n">m</span><span class="p">)</span>
-<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-56" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-56"></a>    <span class="k">return</span> <span class="n">out</span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-70">70</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-28" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-28"></a><span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">adj</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">edge_features</span><span class="p">:</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">jnp</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-29" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-29"></a><span class="w">    </span><span class="sd">"""</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-30" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-30"></a><span class="sd">    Forward pass of the GNN layer.</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-31" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-31"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-32" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-32"></a><span class="sd">    Args:</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-33" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-33"></a><span class="sd">        x: Node features of shape (n_nodes, node_dim).</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-34" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-34"></a><span class="sd">        adj: Adjacency matrix of shape (n_nodes, n_nodes).</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-35" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-35"></a><span class="sd">        edge_features: Edge features of shape (n_nodes, n_nodes, 1).</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-36" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-36"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-37" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-37"></a><span class="sd">    Returns:</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-38" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-38"></a><span class="sd">        Updated node features of shape (n_nodes, out_dim).</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-39" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-39"></a><span class="sd">    """</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-40" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-40"></a>    <span class="n">h</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_node</span><span class="p">)(</span><span class="n">x</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-41" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-41"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-42" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-42"></a>    <span class="c1"># Message passing with edge features, averaged over each node's</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-43" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-43"></a>    <span class="c1"># neighbours:</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-44" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-44"></a>    <span class="c1">#</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-45" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-45"></a>    <span class="c1">#   m_i = (1 / |N(i)|) * sum_j adj_ij * (h_j + lin_edge(e_ij))</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-46" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-46"></a>    <span class="c1">#</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-47" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-47"></a>    <span class="c1"># The mean rather than the sum, because a residue's neighbour count</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-48" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-48"></a>    <span class="c1"># varies with how densely its part of the structure is packed -- the</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-49" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-49"></a>    <span class="c1"># 10 A contact cutoff gives a mean degree of about 13 on a globular</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-50" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-50"></a>    <span class="c1"># protein -- and summing lets activations grow with that count and with</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-51" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-51"></a>    <span class="c1"># depth. Three layers of unnormalised sums drove the output head far</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-52" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-52"></a>    <span class="c1"># into the saturated tails of its tanh, where the gradient is zero and</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-53" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-53"></a>    <span class="c1"># every residue pins to +/- max_delta.</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-54" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-54"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-55" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-55"></a>    <span class="c1"># Project edge features</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-56" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-56"></a>    <span class="n">e_proj</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="n">jax</span><span class="o">.</span><span class="n">vmap</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">lin_edge</span><span class="p">))(</span><span class="n">edge_features</span><span class="p">)</span>  <span class="c1"># (n, n, out_dim)</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-57" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-57"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-58" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-58"></a>    <span class="c1"># Combine messages</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-59" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-59"></a>    <span class="c1"># h[None, :, :] has shape (1, n, out_dim)</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-60" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-60"></a>    <span class="c1"># e_proj has shape (n, n, out_dim)</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-61" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-61"></a>    <span class="n">messages</span> <span class="o">=</span> <span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">e_proj</span><span class="p">)</span> <span class="o">*</span> <span class="n">adj</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-62" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-62"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-63" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-63"></a>    <span class="c1"># Guard isolated nodes: a degree of zero would divide by zero, and such</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-64" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-64"></a>    <span class="c1"># a node simply receives no messages.</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-65" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-65"></a>    <span class="n">degree</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">adj</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-66" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-66"></a>    <span class="n">m</span> <span class="o">=</span> <span class="n">jnp</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">degree</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-67" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-67"></a>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-68" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-68"></a>    <span class="c1"># Update</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-69" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-69"></a>    <span class="n">out</span> <span class="o">=</span> <span class="n">jax</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">h</span> <span class="o">+</span> <span class="n">m</span><span class="p">)</span>
+<a id="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-70" name="torsiontuner.model.GNNLayer.__call__--source--__codelineno-0-70"></a>    <span class="k">return</span> <span class="n">out</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

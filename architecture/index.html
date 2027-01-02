@@ -1073,7 +1073,7 @@
 <p>Instead of predicting 3D coordinates (<span class="arithmatex">\(x, y, z\)</span>) directly—which can easily break chemical constraints like bond lengths—this model predicts <strong>torsional deltas</strong> (<span class="arithmatex">\(\Delta\phi, \Delta\psi\)</span>).
 *   <strong>Advantage:</strong> By keeping bond lengths and bond angles fixed to their idealized values, we ensure the resulting structure is always chemically valid.
 *   <strong>Input:</strong> Initial backbone angles from an AlphaFold PDB.
-*   <strong>Output:</strong> Small angular adjustments that "nudge" the protein into a conformation that fits the data.</p>
+*   <strong>Output:</strong> Small angular adjustments that "nudge" the protein into a conformation that fits the data. The output head is <code>max_delta * tanh(...)</code>, so every delta is bounded to <span class="arithmatex">\(\pm\)</span><code>max_delta</code> radians (default 1.0) by construction, and the head is initialized to zero so that step 0 reproduces the input structure exactly.</p>
 <h3 id="2-differentiable-kinematics-nerf">2. Differentiable Kinematics (NeRF)</h3>
 <p>To calculate a loss against experimental data, we convert the predicted angles back into 3D coordinates using the <strong>Natural Extension Reference Frame (NeRF)</strong> algorithm, implemented in JAX.
 *   <strong>Forward Pass:</strong> Angles <span class="arithmatex">\(\rightarrow\)</span> 3D Coordinates <span class="arithmatex">\(\rightarrow\)</span> Simulated Observables (SAXS/NMR).
@@ -1085,14 +1085,14 @@ $<span class="arithmatex">\(\mathcal{L}_{total} = w_{saxs}\mathcal{L}_{saxs} + w
 <li><strong>SAXS Loss:</strong> Uses the Debye formula to fit Small-Angle X-ray Scattering profiles.</li>
 <li><strong>NMR Loss:</strong> Fits experimental <span class="arithmatex">\(C_\alpha\)</span> chemical shifts using a differentiable predictor.</li>
 <li><strong>Ramachandran Geometry Regularization:</strong> A soft potential penalizing phi/psi angles outside the favored regions of the Ramachandran plot (alpha-helix, beta-strand, left-handed alpha-helix). Analogous to the torsion-angle terms in CNS and Rosetta; similar in spirit to PROCHECK's G-factor.</li>
-<li><strong>Regularization:</strong> Prevents over-fitting by keeping the angular "nudges" small.</li>
+<li><strong>Regularization:</strong> An L2 term discouraging large deltas. Note that this term alone does <em>not</em> keep the nudges small — it penalizes the raw delta, not the delta modulo <span class="arithmatex">\(2\pi\)</span>, so it prices a full turn as a large adjustment rather than as the identity. The hard <code>tanh</code> bound above is what actually enforces "small"; the L2 term only shapes the distribution inside that bound.</li>
 </ul>
 <hr />
 <h2 id="software-architecture">🛠 Software Architecture</h2>
 <p>The project is structured as a JAX-native pipeline, utilizing <strong>Equinox</strong> for the neural network architecture and <strong>Optax</strong> for optimization.</p>
 <ul>
 <li><strong><code>torsiontuner/data.py</code></strong>: PDB loading and graph construction using <code>Biotite</code>. Handles the conversion of PDB coordinates into graph features (residue types, adjacency, and distances).</li>
-<li><strong><code>torsiontuner/model.py</code></strong>: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure.</li>
+<li><strong><code>torsiontuner/model.py</code></strong>: An Equinox GNN with message-passing layers. It utilizes both sequential and spatial adjacency to process the protein structure. Messages are <strong>averaged</strong> over each residue's neighbours rather than summed: spatial adjacency gives a mean degree around 13, and summing across three layers drove activations to a scale where the bounded output head saturated.</li>
 <li><strong><code>torsiontuner/kinematics.py</code></strong>: The JAX-differentiable bridge between angles and 3D space. Implements the NeRF algorithm.</li>
 <li><strong><code>torsiontuner/montelione_utils.py</code></strong>: Implementation of chemical shift losses and Ramachandran geometry regularization.</li>
 <li><strong><code>torsiontuner/train.py</code></strong>: The orchestration layer. Defines the training loop, loss functions, and optimization step.</li>

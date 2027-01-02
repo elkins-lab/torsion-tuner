@@ -968,27 +968,31 @@
 <td>16238</td>
 <td>100 (17)</td>
 <td>0.427 ppm</td>
-<td>0.248 ppm</td>
-<td>−42%</td>
+<td>0.223 ppm</td>
+<td>−48%</td>
 </tr>
 <tr>
 <td>2RN7 (mixed α/β)</td>
 <td>11017</td>
 <td>108 (91)</td>
 <td>1.671 ppm</td>
-<td>—</td>
-<td>see note¹</td>
+<td>1.519 ppm</td>
+<td>−9%¹</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>¹ 2RN7's CSRMSD improvement is limited by the residue-agnostic CS predictor floor (~1.7 ppm);
-see the roadmap for details.</p>
-<p>² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5) and again after the
-Ramachandran periodicity fix (#12); single seed (<code>PRNGKey(42)</code>, n=1). Repeat runs of the same
+<p>¹ 2RN7 now improves, but only modestly: its CSRMSD is bounded below by the residue-agnostic
+CS predictor floor (~1.5 ppm on this target — see the predictor-to-predictor figure in the
+roadmap), so there is little headroom left to recover. The improvement is printed for
+information and is not asserted at a single seed.</p>
+<p>² Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5), the Ramachandran
+periodicity fix (#12), and again after the predicted torsion deltas were bounded and the GNN
+switched to mean message aggregation; single seed (<code>PRNGKey(42)</code>, n=1), 200 steps for 2KHD
+and 300 for 2RN7, both run to a step-to-step change below 1e-3. Repeat runs of the same
 commit differ by about 0.001 ppm in the final figure, so the third decimal is not meaningful.
-The figures published before the pairing fix (2KHD 0.430 → 0.287 ppm, −33%; 2RN7 initial
-1.819 ppm) were computed while φ and ψ were extracted one residue apart, and are superseded.</p>
+Earlier published figures (2KHD 0.430 → 0.287 ppm, −33%, before the pairing fix; 0.248 ppm
+before the deltas were bounded; 2RN7 2.404 ppm, i.e. worse than its baseline) are superseded.</p>
 </blockquote>
 <p>For the full validation plan, benchmark methodology, and status of each item see
 <strong><a href="VALIDATION_ROADMAP/">docs/VALIDATION_ROADMAP.md</a></strong>.</p>
