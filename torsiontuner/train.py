@@ -8,7 +8,7 @@ from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 from diff_biophys.saxs import debye_saxs
 
 from torsiontuner.data import RESIDUE_TYPES, get_graph_features, load_pdb
-from torsiontuner.kinematics import rebuild_backbone
+from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import (
     get_residue_rc_shifts,
@@ -78,11 +78,12 @@ def train(config: Config | None = None) -> "FineTunerGNN":
 
     target_saxs = debye_saxs(data["coords"], q_values, form_factors)
 
-    # Target Chemical Shifts (mocking from true dihedrals)
-    true_phi = data["dihedrals"][2::3]
-    true_psi = data["dihedrals"][0::3]
+    # Target Chemical Shifts (mocking from true dihedrals).
+    # extract_phi_psi covers residues 2..N-1, so the per-residue arrays are
+    # sliced to match with [1:-1].
+    true_phi, true_psi = extract_phi_psi(data["dihedrals"])
     rc_shifts = get_residue_rc_shifts(res_indices)
-    target_shifts = predict_ca_shifts(true_phi, true_psi, rc_shifts[1:])
+    target_shifts = predict_ca_shifts(true_phi, true_psi, rc_shifts[1:-1])
 
     # 2. Initialize Model
     key = jr.PRNGKey(42)
@@ -132,10 +133,9 @@ def train(config: Config | None = None) -> "FineTunerGNN":
         scale = jnp.max(target_saxs)
         saxs_loss = jnp.mean(((pred_saxs - target_saxs) / scale) ** 2)
 
-        # NMR Loss (Chemical Shifts)
-        pred_phi = updated_dihedrals[2::3]
-        pred_psi = updated_dihedrals[0::3]
-        nmr_loss = montelione_loss(pred_phi, pred_psi, target_shifts, res_indices[1:])
+        # NMR Loss (Chemical Shifts), on residues 2..N-1
+        pred_phi, pred_psi = extract_phi_psi(updated_dihedrals)
+        nmr_loss = montelione_loss(pred_phi, pred_psi, target_shifts, res_indices[1:-1])
 
         # Ramachandran geometry regularization
         rama_loss = ramachandran_penalty(pred_phi, pred_psi)

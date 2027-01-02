@@ -7,7 +7,11 @@ TorsionTuner is designed for targeted backbone refinement. To ensure scientifica
 ## 🧪 Scientific Limitations
 
 ### 1. Chemical Shift Accuracy Floor
-The current chemical shift predictor uses **residue-agnostic offsets** (fixed $\pm 3.1$ ppm for $\alpha$-helices and $-1.5$ ppm for $\beta$-sheets).
+The current chemical shift predictor uses **residue-agnostic offsets** (nominally $+3.1$ ppm
+for $\alpha$-helices and $-1.5$ ppm for $\beta$-sheets, applied on top of a residue-specific
+random-coil baseline). Because the predictor keeps a fixed coil weight in its softmax, the
+offset actually applied peaks at about half the nominal value ($\approx +1.55$ / $-0.75$ ppm)
+even at the exact helix or sheet centre.
 *   **Impact:** This results in an irreducible accuracy floor of approximately **1.0–1.8 ppm CSRMSD**.
 *   **Note:** While this is sufficient for identifying secondary structure improvements, it cannot match the precision of residue-specific predictors like SPARTA+ or SHIFTX2.
 
@@ -17,7 +21,9 @@ The implementation uses the **Debye formula** with $q$-independent form factors 
 *   **Recommendation:** Limit scattering data analysis to **$q < 0.15 \text{Å}^{-1}$**. Above this range, solvent scattering and atomic-level hydration shells (not modeled here) become dominant.
 
 ### 3. Backbone-Only Representation
-TorsionTuner refines only the main-chain atoms ($N, C_\alpha, C, O$).
+TorsionTuner refines only the backbone $N$, $C_\alpha$ and $C$ atoms. Carbonyl oxygens,
+side chains and hydrogens are not represented at all: the loader keeps only $N$, $C_\alpha$
+and $C$, and the refined model is written out with those three atoms per residue.
 *   **Impact:** The model does not account for side-chain packing, rotamer favorability, or specific side-chain-to-side-chain interactions.
 *   **Validation:** Users should use external tools like **MolProbity** post-refinement to verify that backbone changes haven't introduced non-physical side-chain clashes.
 

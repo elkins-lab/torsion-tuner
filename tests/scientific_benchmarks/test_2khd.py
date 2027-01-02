@@ -9,18 +9,9 @@ import pandas as pd
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
-from torsiontuner.kinematics import rebuild_backbone
+from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
-
-
-def calculate_cs_rmsd(phi: Any, psi: Any, target_shifts: Any, res_indices: Any) -> Any:
-    rc_shifts = get_residue_rc_shifts(res_indices)
-    pred_shifts = predict_ca_shifts(phi, psi, rc_shifts)
-    # Align predicated and target (target might be a subset)
-    # For this simplified benchmark, we'll assume target_shifts is aligned
-    # to res_indices[1:]
-    return jnp.sqrt(jnp.mean((pred_shifts - target_shifts) ** 2))
 
 
 def test_2khd_benchmark() -> None:
@@ -39,9 +30,8 @@ def test_2khd_benchmark() -> None:
 
     # 2. Align Experimental Data (Residues 4-20)
     # Target shifts are for residues 4-20.
-    # In our arrays:
-    # phi/psi start from residue 2 (index 0)
-    # So residue 4 is index 2, residue 20 is index 18.
+    # extract_phi_psi returns matched phi/psi for residues 2..N-1, so element j
+    # is residue j + 2: residue 4 is index 2 and residue 20 is index 18.
     target_shifts = jnp.array(shift_data["shift"].values)
     rc_shifts_full = get_residue_rc_shifts(res_indices)
 
@@ -55,8 +45,7 @@ def test_2khd_benchmark() -> None:
         return jnp.sqrt(jnp.mean((pred_shifts - target_shifts) ** 2))
 
     # Initial State
-    phi_init = data["dihedrals"][2::3]
-    psi_init = data["dihedrals"][0::3]
+    phi_init, psi_init = extract_phi_psi(data["dihedrals"])
     initial_cs_rmsd = get_subset_cs_rmsd(phi_init, psi_init)
     print(f"Initial CSRMSD (4-20): {initial_cs_rmsd:.4f} ppm")
 
@@ -76,8 +65,7 @@ def test_2khd_benchmark() -> None:
             data["dihedrals"],
             deltas,
         )
-        pred_phi = updated_dihedrals[2::3]
-        pred_psi = updated_dihedrals[0::3]
+        pred_phi, pred_psi = extract_phi_psi(updated_dihedrals)
 
         # Calculate CSRMSD on the subset we have data for
         phi_subset = pred_phi[2:19]
@@ -114,8 +102,7 @@ def test_2khd_benchmark() -> None:
         data["dihedrals"],
         final_deltas,
     )
-    final_phi = final_dihedrals[2::3]
-    final_psi = final_dihedrals[0::3]
+    final_phi, final_psi = extract_phi_psi(final_dihedrals)
     final_cs_rmsd = get_subset_cs_rmsd(final_phi, final_psi)
 
     print(f"Final CSRMSD (4-20): {final_cs_rmsd:.4f} ppm")

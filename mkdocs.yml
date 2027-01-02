@@ -36,6 +36,8 @@ nav:
   - Home: index.md
   - Getting Started: getting-started.md
   - Architecture: architecture.md
+  - Limitations: limitations.md
+  - Validation Roadmap: VALIDATION_ROADMAP.md
   - API Reference:
       - Overview: api/index.md
       - Data: api/data.md

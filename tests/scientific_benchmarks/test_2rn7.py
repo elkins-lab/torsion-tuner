@@ -9,7 +9,7 @@ import pandas as pd
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
-from torsiontuner.kinematics import rebuild_backbone
+from torsiontuner.kinematics import extract_phi_psi, rebuild_backbone
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
 
@@ -82,7 +82,8 @@ def test_2rn7_benchmark() -> None:
 
     def get_cs_rmsd(phi: Any, psi: Any) -> Any:
         """Compute CSRMSD against BMRB 11017 Cα shifts."""
-        rc_subset = rc_shifts_full[1:]  # skip residue 1 (no phi defined)
+        # Residues 2..N-1: the residues for which both phi and psi exist.
+        rc_subset = rc_shifts_full[1:-1]
         pred_shifts_all = predict_ca_shifts(phi, psi, rc_subset)
         mapped_indices = target_res_ids - 2
         valid_mask = (mapped_indices >= 0) & (mapped_indices < len(pred_shifts_all))
@@ -90,8 +91,7 @@ def test_2rn7_benchmark() -> None:
         matched_targets = target_shifts[valid_mask]
         return jnp.sqrt(jnp.mean((matched_preds - matched_targets) ** 2))
 
-    phi_init = data["dihedrals"][2::3]
-    psi_init = data["dihedrals"][0::3]
+    phi_init, psi_init = extract_phi_psi(data["dihedrals"])
     baseline_cs_rmsd = float(get_cs_rmsd(phi_init, psi_init))
     print(f"Baseline CSRMSD (AlphaFold, no refinement): {baseline_cs_rmsd:.4f} ppm")
 
@@ -110,10 +110,9 @@ def test_2rn7_benchmark() -> None:
             data["dihedrals"],
             deltas,
         )
-        pred_phi = updated_dihedrals[2::3]
-        pred_psi = updated_dihedrals[0::3]
+        pred_phi, pred_psi = extract_phi_psi(updated_dihedrals)
 
-        rc_subset = rc_shifts_full[1:]
+        rc_subset = rc_shifts_full[1:-1]
         pred_shifts_all = predict_ca_shifts(pred_phi, pred_psi, rc_subset)
 
         mapped_indices = target_res_ids - 2
@@ -168,8 +167,7 @@ def test_2rn7_benchmark() -> None:
         data["dihedrals"],
         final_deltas,
     )
-    final_phi = final_dihedrals[2::3]
-    final_psi = final_dihedrals[0::3]
+    final_phi, final_psi = extract_phi_psi(final_dihedrals)
     final_cs_rmsd = float(get_cs_rmsd(final_phi, final_psi))
     print(f"Final CSRMSD (informational):    {final_cs_rmsd:.4f} ppm")
     print(f"Baseline CSRMSD (no refinement): {baseline_cs_rmsd:.4f} ppm")

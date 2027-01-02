@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **φ/ψ are now paired by residue.** `dihedrals[2::3]` and `dihedrals[0::3]` returned φ of residue
+  *i+1* alongside ψ of residue *i*, so every torsion pair handed to the chemical shift predictor and
+  to `ramachandran_penalty` described two different residues. The new
+  `torsiontuner.kinematics.extract_phi_psi` returns matched (φ, ψ) for residues 2..N-1 and is used by
+  the training loop, all benchmarks and the tutorial notebook. Verified against Biotite's own
+  backbone dihedral assignment in `test_phi_psi_pairing_matches_biotite`. The published 2KHD and
+  predictor-parity figures were measured with the old pairing and are marked as pending
+  re-measurement.
+- `ramachandran_penalty` no longer produces a NaN gradient for a residue sitting exactly on one of
+  the favored region centers: the squared distances are computed directly instead of squaring a
+  `jnp.sqrt(...)`, whose gradient is infinite at zero. Penalty values are unchanged.
+- `ramachandran_penalty` now calls `jax.scipy.special.logsumexp` instead of `jax.nn.logsumexp`, an
+  alias deprecated in JAX 0.4.27 and since removed. Available in every JAX version this project
+  tests against.
+- Corrected stale documentation: the broken `docs/SCIENTIFIC_VALIDATION.md` link in the README, the
+  `src/*.py` module paths and `w_quality` loss term in the architecture page, the wrong clone URL,
+  directory and `python src/train.py` command in the getting-started page, and the claim that
+  refinement covers carbonyl oxygens (only N, CA and C are modelled).
+- Documented the chemical shift predictor's effective offset ceiling (~±1.55/−0.75 ppm, half the
+  nominal ±3.1/−1.5 ppm) in the limitations page.
+- Added the limitations page and validation roadmap to the MkDocs navigation; they previously built
+  as orphan pages.
 - On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results ([numpy/numpy#28681](https://github.com/numpy/numpy/issues/28681)).
 
 ### Changed

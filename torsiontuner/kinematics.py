@@ -1,6 +1,38 @@
 import jax.numpy as jnp
 from diff_biophys.geometry import chain_nerf
 
+# Layout of the backbone dihedral array produced by ``compute_dihedrals`` on an
+# (N, CA, C) x N_residues coordinate array. Dihedral k spans atoms k..k+3, so:
+#
+#   index 3(i-1) - 1 = phi_i    (C_{i-1}, N_i,  CA_i, C_i)
+#   index 3(i-1)     = psi_i    (N_i,    CA_i,  C_i,  N_{i+1})
+#   index 3(i-1) + 1 = omega_i  (CA_i,   C_i,   N_{i+1}, CA_{i+1})
+#
+# phi_1 and psi_N are therefore undefined: the first residue has no preceding
+# carbonyl carbon and the last has no following amide nitrogen.
+
+
+def extract_phi_psi(dihedrals: jnp.ndarray) -> tuple[jnp.ndarray, jnp.ndarray]:
+    """
+    Extract matched (phi, psi) pairs from a backbone dihedral array.
+
+    Only residues 2..N-1 have both angles defined, so both returned arrays
+    cover exactly those residues: element ``j`` is residue ``j + 2``
+    (1-indexed), i.e. index ``j + 1`` into the per-residue arrays returned by
+    :func:`torsiontuner.data.load_pdb`.
+
+    Args:
+        dihedrals: (3 * N_residues - 3,) backbone dihedrals in radians,
+            ordered as produced by ``diff_biophys.geometry.compute_dihedrals``.
+
+    Returns:
+        A tuple ``(phi, psi)``, each of shape (N_residues - 2,), aligned
+        residue-by-residue.
+    """
+    psi = dihedrals[3::3]  # psi_2 .. psi_{N-1}
+    phi = dihedrals[2::3][: psi.shape[0]]  # phi_2 .. phi_{N-1}
+    return phi, psi
+
 
 def rebuild_backbone(
     init_coords: jnp.ndarray,
@@ -14,13 +46,13 @@ def rebuild_backbone(
 
     Args:
         init_coords: (3, 3) - N1, CA1, C1
-        initial_lengths: (N_atoms - 3,)
-        initial_angles: (N_atoms - 3,)
-        initial_dihedrals: (N_atoms - 3,)
+        initial_lengths: (N_atoms - 1,) - all consecutive bond lengths
+        initial_angles: (N_atoms - 2,) - all consecutive bond angles
+        initial_dihedrals: (N_atoms - 3,) - all consecutive dihedrals
         delta_phi_psi: (N_residues, 2) - [delta_phi, delta_psi]
 
     Returns:
-        (N_atoms, 3) coordinates
+        A tuple of ((N_atoms, 3) coordinates, (N_atoms - 3,) updated dihedrals).
     """
     n_residues = delta_phi_psi.shape[0]
 

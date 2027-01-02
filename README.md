@@ -77,7 +77,7 @@ The project is structured for transparency and modularity:
 This project implements refinement strategies for integrating AI-predicted structures with NMR data.
 
 *   **Chemical Shift Driven Refinement:** Using $C_\alpha$ shift prediction to improve AlphaFold model accuracy.
-*   **Scientific Validation:** Rigorous benchmarking against the **NESG "Blind" Dataset**. See our [Scientific Validation Roadmap](docs/SCIENTIFIC_VALIDATION.md) for more details.
+*   **Scientific Validation:** Rigorous benchmarking against the **NESG "Blind" Dataset**. See our [Scientific Validation Roadmap](docs/VALIDATION_ROADMAP.md) for more details.
 
 ---
 
