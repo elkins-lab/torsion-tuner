@@ -51,3 +51,6 @@ refined_helix.pdb
 
 # MkDocs build directory
 site/
+
+# macOS
+.DS_Store
