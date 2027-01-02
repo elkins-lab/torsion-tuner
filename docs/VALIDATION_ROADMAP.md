@@ -16,7 +16,8 @@
 | 2027-01-01 | Fix φ/ψ residue pairing | `25c730a` (#5) | `dihedrals[2::3]` / `[0::3]` paired φ_i+1 with ψ_i; replaced by `extract_phi_psi` (residues 2..N-1), verified against Biotite's `dihedral_backbone` |
 | 2027-01-02 | Re-measure §1.1 and 2KHD | — | All figures below re-measured after the pairing fix; 2KHD improvement strengthened (−33% → −41%) |
 | 2027-01-02 | Fix Ramachandran periodicity | `82ab5b5` (#12) | Distances to the favored regions were linear, not round the circle; a residue at psi = -175 deg scored 6.23 instead of 0.78. 2KHD improvement now −42%; 2RN7 convergence check recalibrated, since the old 80% bar was measured against a step-0 loss the bug inflated |
-| 2027-01-02 | Bound the torsion deltas; mean aggregation | pending | The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; `max_delta * tanh` with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps `tanh` out of saturation. Benchmarks run to convergence: 2KHD −48%, and **2RN7 improves for the first time** (1.671 → 1.519 ppm) |
+| 2027-01-02 | Bound the torsion deltas; mean aggregation | `0c33054` (#20) | The output head was unbounded, so the optimizer reached deltas of 76 rad (12 full turns) and the loss entered a limit cycle; `max_delta * tanh` with a zero-initialized head fixes both, and averaging GNN messages over neighbours (instead of summing over a mean degree of 13.4) keeps `tanh` out of saturation. Benchmarks run to convergence: 2KHD −48%, and **2RN7 improves for the first time** (1.671 → 1.519 ppm) |
+| 2027-01-02 | Seed averaging (§2.3) | pending | Both benchmarks run across five seeds and report mean +/- SD with a one-sided signed-rank and t-test. Both targets improve on 5/5 seeds: 2KHD -47.8% +/- 0.1%, 2RN7 -9.0% +/- 0.2%. 2RN7's improvement is now asserted rather than informational |
 
 ---
 
@@ -189,13 +190,34 @@ a curated subset. Report CSRMSD separately for:
 
 ---
 
-#### 2.3 Statistical Significance Testing
+#### 2.3 Statistical Significance Testing ✅ Done
 
-**What to do:**
-Run each benchmark 5 times with different random seeds. Report:
-- Mean CSRMSD improvement ± SD across seeds
-- A one-sided Wilcoxon signed-rank test (or t-test) for improvement
-- Whether results are consistent or seed-dependent
+**What was done:**
+Both NESG benchmarks run across a fixed five-seed list (42, 0, 1, 2, 3) and
+summarise the result through `tests/scientific_benchmarks/seed_statistics.py`.
+
+| Target | Improvement (mean ± SD) | Relative | Seeds improved | Signed-rank p | t-test p |
+|--------|------------------------|----------|----------------|---------------|----------|
+| 2KHD | 0.2038 ± 0.0003 ppm | −47.8% ± 0.1% | 5/5 | 0.03125 | < 1e-5 |
+| 2RN7 | 0.1504 ± 0.0035 ppm | −9.0% ± 0.2% | 5/5 | 0.03125 | < 1e-5 |
+
+**Consistent or seed-dependent:** consistent. The spread across seeds is two to
+three orders of magnitude below the improvement itself, and every seed improves
+on both targets. Both benchmarks now assert that, rather than asserting the mean.
+
+**A caveat on the p-values.** An exact one-sided signed-rank test over five
+samples cannot report a p below 2⁻⁵ = 0.03125, and reaches it exactly when every
+sample improves. "p < 0.05" and "5/5 seeds improved" are therefore the same
+event here, and the second is the more informative statement — the p-value adds
+nothing at this sample size. The t-test's p < 1e-5 reflects the very small
+seed-to-seed variance rather than a large sample, and should not be read as
+strong evidence on its own. What would genuinely strengthen the claim is more
+*targets* (§2.1), not more seeds per target.
+
+**Also worth noting:** the seed spread (±0.1% on 2KHD) is smaller than the ~0.5%
+run-to-run spread observed between repeat runs of the same commit before the
+benchmarks were taken to convergence. That earlier spread was a property of
+truncated runs sampling a still-moving loss, not of seed choice.
 
 **Why it matters:**
 A single training run could get lucky. Showing consistent improvement
@@ -327,8 +349,8 @@ Add `docs/benchmarks.md` as a living table of results:
 ```markdown
 | Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 |--------|------|----------|------|----------------|--------------|---|-------|
-| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ppm    | −48% | n=1 |
-| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.519 ppm    | −9%, not asserted | n=1 |
+| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ± 0.000 ppm | −47.8% ± 0.1%, 5/5 seeds | n=5 |
+| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.521 ± 0.004 ppm | −9.0% ± 0.2%, 5/5 seeds | n=5 |
 ```
 
 This forces honest tracking of which results are reproducible and
@@ -399,7 +421,7 @@ easier to follow.
 | 3 | CRYSOL/FoXS SAXS parity | 2–3 days | Quantifies the #2 approximation | ⬜ |
 | 4 | Known Limitations doc | 1 day | Essential for honest use | ⬜ |
 | 5 | Expand NESG to all 9 targets | 1–2 weeks | Core credibility claim | ⬜ (2/9 done) |
-| 6 | Multi-seed statistical tests | 3 days | Required for any publication | ⬜ |
+| 6 | Multi-seed statistical tests | 3 days | Required for any publication | ✅ Done (§2.3) |
 | 7 | Real MolProbity before/after | 3 days | Strongest external proof | ⬜ |
 | 8 | Real PSVS submission | 1 day | Validates the entire PSVS pipeline | ⬜ |
 | 9 | ANSURR web server post-hoc | 1 day | Closes the loop on the bibliography | ⬜ |

@@ -6,6 +6,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import optax
 import pandas as pd
+import pytest
 from diff_biophys.nmr.chemical_shifts import predict_ca_shifts
 
 from torsiontuner.data import get_graph_features, load_pdb
@@ -13,11 +14,19 @@ from torsiontuner.kinematics import extract_phi_psi, map_res_ids_to_phi_psi, reb
 from torsiontuner.model import FineTunerGNN
 from torsiontuner.montelione_utils import get_residue_rc_shifts, ramachandran_penalty
 
+from .seed_statistics import BENCHMARK_SEEDS, summarize_improvements
+
 
 def test_2khd_benchmark() -> None:
     """
     Scientific Benchmark: 2KHD (NESG VC_A0919).
     Verify that refinement reduces CSRMSD against experimental BMRB 16238 data.
+
+    Run across `BENCHMARK_SEEDS` rather than a single seed (VALIDATION_ROADMAP
+    section 2.3). The GNN's weights are randomly initialised, so one run is one
+    draw from a distribution; the assertion below is that *every* seed improves,
+    which at five seeds is the same event as the exact one-sided signed-rank
+    test reaching its 0.03125 floor, and is easier to read.
     """
     data_dir = os.path.join(os.path.dirname(__file__), "data", "2khd")
     shift_data = pd.read_csv(os.path.join(data_dir, "shifts.csv"))
@@ -52,11 +61,10 @@ def test_2khd_benchmark() -> None:
     initial_cs_rmsd = get_subset_cs_rmsd(phi_init, psi_init)
     print(f"Initial CSRMSD (4-20): {initial_cs_rmsd:.4f} ppm")
 
-    # 3. Initialize Model and Optimizer
-    key = jr.PRNGKey(42)
-    model = FineTunerGNN(node_dim=20, hidden_dim=64, out_dim=2, n_layers=3, key=key)
+    # 3. Initialize the optimizer. The model itself is built per seed below; the
+    # loss and step functions are defined once so that JAX compiles them once
+    # rather than once per seed.
     optimizer = optax.adamw(learning_rate=1e-3)
-    opt_state = optimizer.init(eqx.filter(model, eqx.is_array))
 
     # 4. Refinement Loop (targeted at reducing CSRMSD)
     def loss_fn(model: Any) -> Any:
@@ -91,30 +99,66 @@ def test_2khd_benchmark() -> None:
     # them makes each step smaller, and at step 51 the loss is still falling by
     # ~1e-3 per step. By step 200 it moves by ~6e-5 and the last 20 steps span
     # 4e-4, so the figure below is a converged one rather than a truncated run.
-    print("Running refinement...")
-    for step in range(200):
-        model, opt_state, loss = make_step(model, opt_state)
-        if step % 10 == 0:
-            print(f"Step {step}, Loss: {loss:.4f}")
+    def run_seed(seed: int, trace: bool = False) -> float:
+        """Refine from a freshly initialised model and return the final CSRMSD."""
+        model = FineTunerGNN(
+            node_dim=20, hidden_dim=64, out_dim=2, n_layers=3, key=jr.PRNGKey(seed)
+        )
+        opt_state = optimizer.init(eqx.filter(model, eqx.is_array))
 
-    # 5. Final Validation
-    final_deltas = model(node_features, adj, edge_features)
-    _, final_dihedrals = rebuild_backbone(
-        data["init_coords"],
-        data["lengths"],
-        data["angles"],
-        data["dihedrals"],
-        final_deltas,
+        for step in range(200):
+            model, opt_state, loss = make_step(model, opt_state)
+            if trace and step % 20 == 0:
+                print(f"    step {step:3d}, loss {loss:.4f}")
+
+        final_deltas = model(node_features, adj, edge_features)
+        _, final_dihedrals = rebuild_backbone(
+            data["init_coords"],
+            data["lengths"],
+            data["angles"],
+            data["dihedrals"],
+            final_deltas,
+        )
+        final_phi, final_psi = extract_phi_psi(final_dihedrals)
+        return float(get_subset_cs_rmsd(final_phi, final_psi))
+
+    # 5. Run every seed and summarise
+    print(f"Running refinement over {len(BENCHMARK_SEEDS)} seeds...")
+    finals = []
+    for index, seed in enumerate(BENCHMARK_SEEDS):
+        # Trace the loss for the first seed only: five traces of 200 steps would
+        # bury the summary that follows.
+        final = run_seed(seed, trace=index == 0)
+        finals.append(final)
+        print(f"  seed {seed:3d}: final CSRMSD {final:.4f} ppm")
+
+    summary = summarize_improvements(float(initial_cs_rmsd), finals)
+    print(summary.report("2KHD CSRMSD (residues 4-20)"))
+
+    # Success criterion: refinement improves the fit to experimental data on
+    # every seed, not merely on average. A mean improvement can hide a seed that
+    # made the structure worse, and the mean is what a published figure quotes.
+    assert summary.all_improved, (
+        f"Refinement failed to reduce CSRMSD on "
+        f"{summary.n_seeds - summary.n_improved} of {summary.n_seeds} seeds: "
+        f"baseline {summary.baseline:.4f} ppm, finals "
+        f"{', '.join(f'{f:.4f}' for f in summary.finals)}"
     )
-    final_phi, final_psi = extract_phi_psi(final_dihedrals)
-    final_cs_rmsd = get_subset_cs_rmsd(final_phi, final_psi)
 
-    print(f"Final CSRMSD (4-20): {final_cs_rmsd:.4f} ppm")
+    # The improvement is large (around 48%), so a 20% bar leaves room for
+    # seed-to-seed variation without letting a collapse pass unnoticed.
+    assert summary.mean_relative > 0.20, (
+        f"Mean CSRMSD reduction {100 * summary.mean_relative:.1f}% is below the expected 20%"
+    )
 
-    # Success Criterion: Refinement should improve the fit to experimental data
-    assert final_cs_rmsd < initial_cs_rmsd, "Refinement failed to reduce CSRMSD"
+    # And it is not dominated by which seed was drawn: the spread across seeds
+    # must be smaller than the improvement itself.
+    assert summary.sd_improvement < summary.mean_improvement, (
+        f"CSRMSD improvement is seed-dependent: {summary.mean_improvement:.4f} ppm "
+        f"+/- {summary.sd_improvement:.4f} ppm across {summary.n_seeds} seeds"
+    )
     print("Scientific Benchmark 2KHD: PASSED")
 
 
 if __name__ == "__main__":
-    test_2khd_benchmark()
+    raise SystemExit(pytest.main([__file__, "-s"]))
