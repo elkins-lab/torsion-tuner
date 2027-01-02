@@ -13,7 +13,8 @@
 | 2026-05-26 | Fix 2RN7 BMRB accession | `17162f1` | Was BMRB 16110 (Borealin, wrong protein); now BMRB 11017 (TnpE, 91 Cα shifts) |
 | 2026-05-26 | Redesign 2RN7 benchmark | `783f77f` | Changed from CSRMSD-improvement to data-loading + convergence; documents gradient-vanishing limitation |
 | 2026-05-26 | §1.1 Predictor parity (synth-nmr) | `a858e30` | `test_synth_nmr_predictor_parity_2khd/2rn7` — see results below |
-| 2027-01-01 | Fix φ/ψ residue pairing | pending | `dihedrals[2::3]` / `[0::3]` paired φ_i+1 with ψ_i; replaced by `extract_phi_psi` (residues 2..N-1). **Invalidates the §1.1 and 2KHD numbers below — re-run required.** |
+| 2027-01-01 | Fix φ/ψ residue pairing | `25c730a` (#5) | `dihedrals[2::3]` / `[0::3]` paired φ_i+1 with ψ_i; replaced by `extract_phi_psi` (residues 2..N-1), verified against Biotite's `dihedral_backbone` |
+| 2027-01-02 | Re-measure §1.1 and 2KHD | — | All figures below re-measured after the pairing fix; 2KHD improvement strengthened (−33% → −41%) |
 
 ---
 
@@ -39,25 +40,29 @@ Wishart-1995 per-residue random-coil baseline and ±3.1/−1.5 ppm offsets
 
 **Measured results (noise suppressed, deterministic):**
 
-> ⚠️ **Superseded — re-run required.** These figures were measured before the φ/ψ pairing fix
-> (2027-01-01). TorsionTuner's side of the comparison fed the predictor φ of residue *i+1* paired
-> with ψ of residue *i*, while synth-nmr used correctly paired torsions, so the "winner" column and
-> the conclusions drawn from the TT/SN gap below are not supportable until the parity test is re-run.
+Re-measured on 2027-01-02, after the φ/ψ residue-pairing fix (#5); the pre-fix figures
+are given below for comparison.
 
 | Target | BMRB | Res. | TT CSRMSD | SN CSRMSD | P2P RMSD | Winner |
 |---|---|---|---|---|---|---|
-| 2KHD | 16238 | 17 | **0.430 ppm** | 0.760 ppm | 0.540 ppm | TT |
-| 2RN7 | 11017 | 91 | **1.819 ppm** | 1.868 ppm | 1.100 ppm | TT |
+| 2KHD | 16238 | 17 | **0.427 ppm** | 0.760 ppm | 0.439 ppm | TT |
+| 2RN7 | 11017 | 91 | **1.671 ppm** | 1.868 ppm | 1.504 ppm | TT |
+
+Pre-fix, when TorsionTuner paired φ of residue *i+1* with ψ of residue *i* while synth-nmr used
+correctly paired torsions: 2KHD TT 0.430 ppm / P2P 0.540 ppm, 2RN7 TT 1.819 ppm / P2P 1.100 ppm.
+The conclusion is unchanged in direction — TT still edges out synth-nmr on both targets — but the
+margin on 2RN7 widened (−0.20 ppm) and the predictor-to-predictor RMSD moved in opposite
+directions on the two targets (2KHD 0.54 → 0.44 ppm, 2RN7 1.10 → 1.50 ppm).
 
 **Key findings:**
 - TorsionTuner's Gaussian soft-assignment is slightly *more* accurate than
   synth-nmr's DSSP hard-assignment on both targets. The soft Gaussian
   interpolates correctly at helix/coil boundaries where DSSP makes binary
   errors, losing the +3.1 ppm offset.
-- The 1.10 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
+- The 1.50 ppm predictor-to-predictor RMSD on 2RN7 quantifies systematic
   SS-assignment disagreement at helix/coil boundaries — the dominant source
   of empirical predictor error for mixed-SS proteins.
-- The ~1.8 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
+- The ~1.7 ppm CSRMSD floor on 2RN7 identifies residue-agnostic ±3.1/−1.5 ppm
   offsets as the primary accuracy bottleneck. This also explains the gradient-
   vanishing problem in training (see 2RN7 benchmark redesign).
 
@@ -315,8 +320,8 @@ Add `docs/benchmarks.md` as a living table of results:
 ```markdown
 | Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
 |--------|------|----------|------|----------------|--------------|---|-------|
-| 2KHD   | α/β  | 108      | 16238| 0.43 ppm       | 0.29 ppm     | −33% | n=1 |
-| 2RN7   | TBD  | 108      | 11017| TBD            | TBD          | TBD | n=1 |
+| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.251 ppm    | −41% | n=1 |
+| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 2.411 ppm    | worse, not asserted | n=1 |
 ```
 
 This forces honest tracking of which results are reproducible and
