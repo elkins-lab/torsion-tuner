@@ -140,15 +140,17 @@ def test_2rn7_benchmark() -> None:
         return model, opt_state, loss
 
     # ── 4. Run refinement and check convergence ───────────────────────────────
+    # 300 steps, not 101: see the note in test_2khd.py. At step 101 the loss is
+    # still falling by ~1e-3 per step; by step 300 it has settled.
     print("Running refinement...")
     initial_loss = None
     losses = []
-    for step in range(101):
+    for step in range(300):
         model, opt_state, loss = make_step(model, opt_state)
         losses.append(float(loss))
         if step == 0:
             initial_loss = float(loss)
-        if step % 25 == 0:
+        if step % 50 == 0:
             print(f"  Step {step:3d}, Loss: {loss:.4f}")
 
     final_loss = float(loss)
