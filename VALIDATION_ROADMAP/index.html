@@ -630,10 +630,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#21-complete-all-9-li-et-al-2023-targets" class="md-nav__link">
+  <a href="#21-complete-all-9-li-et-al-2023-targets-done" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.1 Complete All 9 Li et al. 2023 Targets
+        2.1 Complete All 9 Li et al. 2023 Targets ✅ Done
       
     </span>
   </a>
@@ -641,10 +641,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#22-whole-protein-csrmsd-not-just-subset" class="md-nav__link">
+  <a href="#22-whole-protein-csrmsd-not-just-subset-partly-done" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.2 Whole-Protein CSRMSD (Not Just Subset)
+        2.2 Whole-Protein CSRMSD (Not Just Subset) — partly done
       
     </span>
   </a>
@@ -1280,10 +1280,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#21-complete-all-9-li-et-al-2023-targets" class="md-nav__link">
+  <a href="#21-complete-all-9-li-et-al-2023-targets-done" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.1 Complete All 9 Li et al. 2023 Targets
+        2.1 Complete All 9 Li et al. 2023 Targets ✅ Done
       
     </span>
   </a>
@@ -1291,10 +1291,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#22-whole-protein-csrmsd-not-just-subset" class="md-nav__link">
+  <a href="#22-whole-protein-csrmsd-not-just-subset-partly-done" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.2 Whole-Protein CSRMSD (Not Just Subset)
+        2.2 Whole-Protein CSRMSD (Not Just Subset) — partly done
       
     </span>
   </a>
@@ -1764,46 +1764,158 @@ and <code>describe_nonplanar_omega</code> in <code>kinematics.py</code>; checks 
 benchmarks; 9 unit tests.</p>
 <hr />
 <h3 id="tier-2-nesg-benchmark-expansion-24-weeks">Tier 2: NESG Benchmark Expansion (~2–4 weeks)</h3>
-<h4 id="21-complete-all-9-li-et-al-2023-targets">2.1 Complete All 9 Li et al. 2023 Targets</h4>
-<p><strong>Current status:</strong> 2KHD ✅ (CSRMSD improvement demonstrated, BMRB 16238).
-2RN7 ✅ (BMRB 11017 corrected to 91 authentic shifts; benchmark redesigned as
-data-loading + convergence test — see note below).
-<strong>Remaining:</strong> 2KIW, 2KZV, 2L9R, 2LCI, 2M5O, 2M2L, 2M5Q.
-(Verify exact list against Li et al. 2023 Table 1 first.)</p>
-<p><strong>Important note on 2RN7:</strong>
-The 2RN7 benchmark does <em>not</em> assert CSRMSD improvement. The Gaussian
-soft-assignment CS predictor has near-zero gradient at canonical
-helix/strand positions — exactly where a good AlphaFold model sits —
-so there is no actionable gradient to exploit. This is an inherent
-limitation of the residue-agnostic predictor (see §1.1 results).
-CSRMSD improvement for 2RN7 requires either: (a) a residue-specific
-predictor (SPARTA+ upgrade), or (b) a starting model with larger
-deviations from the true structure. The 2KHD benchmark demonstrates
-genuine CSRMSD improvement and remains the primary improvement claim.</p>
-<p><strong>What to do for each new target:</strong>
-1. Download AlphaFold2 model from AF DB or generate with ColabFold
-2. Download Cα shifts from corresponding BMRB entry
-3. Check initial CSRMSD — targets with &gt;1 ppm initial CSRMSD are better
-   candidates for improvement (the Gaussian predictor has gradient signal)
-4. Run <code>test_2khd.py</code>-style benchmark; record initial and final CSRMSD</p>
-<p><strong>Why it matters:</strong>
-Two proteins is not a statistically meaningful sample. Nine proteins
-covering diverse folds (α, β, α/β) is the minimum for a credible claim.</p>
-<p><strong>Success criterion:</strong>
-Improvement in CSRMSD for ≥5/9 targets (acknowledging that high-quality
-AlphaFold models leave little headroom above the predictor floor). Report
-mean ± SD reduction across targets where improvement is measurable.</p>
+<h4 id="21-complete-all-9-li-et-al-2023-targets-done">2.1 Complete All 9 Li et al. 2023 Targets ✅ Done</h4>
+<p><strong>Status:</strong> all nine targets benchmarked — <code>tests/scientific_benchmarks/test_nine_targets.py</code>.
+<strong>9 of 9 improve CSRMSD on every one of five seeds</strong>, against a criterion of ≥5 of 9.
+Mean reduction −4.4% ± 2.3%, whole-protein, over every available Cα shift.</p>
+<table>
+<thead>
+<tr>
+<th>PDB</th>
+<th>NESG</th>
+<th>BMRB</th>
+<th>Residues (shifts)</th>
+<th>Initial</th>
+<th>Final (n=5)</th>
+<th>Δ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2HEQ</td>
+<td>SR399</td>
+<td>7175</td>
+<td>70 (68)</td>
+<td>1.450 ppm</td>
+<td>1.379 ± 0.006 ppm</td>
+<td>−4.9%</td>
+</tr>
+<tr>
+<td>2KBN</td>
+<td>MaR214A</td>
+<td>16051</td>
+<td>100 (98)</td>
+<td>1.278 ppm</td>
+<td>1.190 ± 0.001 ppm</td>
+<td>−6.9%</td>
+</tr>
+<tr>
+<td>2KHD</td>
+<td>VcR52</td>
+<td>16238</td>
+<td>100 (96)</td>
+<td>1.354 ppm</td>
+<td>1.317 ± 0.002 ppm</td>
+<td>−2.8%</td>
+</tr>
+<tr>
+<td>2KIW</td>
+<td>ShR105F</td>
+<td>16298</td>
+<td>103 (101)</td>
+<td>1.826 ppm</td>
+<td>1.790 ± 0.010 ppm</td>
+<td>−2.0%</td>
+</tr>
+<tr>
+<td>2KJR</td>
+<td>FR629A</td>
+<td>16338</td>
+<td>85 (83)</td>
+<td>1.267 ppm</td>
+<td>1.217 ± 0.003 ppm</td>
+<td>−3.9%</td>
+</tr>
+<tr>
+<td>2KOB</td>
+<td>QlR8A</td>
+<td>16498</td>
+<td>100 (98)</td>
+<td>2.034 ppm</td>
+<td>1.981 ± 0.004 ppm</td>
+<td>−2.6%</td>
+</tr>
+<tr>
+<td>2KZV</td>
+<td>CvR118A</td>
+<td>17020</td>
+<td>83 (81)</td>
+<td>1.563 ppm</td>
+<td>1.516 ± 0.003 ppm</td>
+<td>−3.1%</td>
+</tr>
+<tr>
+<td>2MA6</td>
+<td>HR8700A</td>
+<td>19329</td>
+<td>58 (56)</td>
+<td>1.953 ppm</td>
+<td>1.868 ± 0.004 ppm</td>
+<td>−4.4%</td>
+</tr>
+<tr>
+<td>2RN7</td>
+<td>SfR125</td>
+<td>11017</td>
+<td>108 (91)</td>
+<td>1.671 ppm</td>
+<td>1.521 ± 0.004 ppm</td>
+<td>−9.0%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The target list in earlier versions of this section was wrong.</strong> It named
+2KIW, 2KZV, 2L9R, 2LCI, 2M5O, 2M2L and 2M5Q as remaining. Only the first two
+are in the blind set. 2LCI is a 134-residue de novo design with no UniProt
+entry, so no AlphaFold DB model exists for it; 2M5Q is a 30-residue lipidated
+glucagon analog in d-TFE; 2L9R, 2M5O and 2M2L are unrelated NMR structures.
+The note to "verify against Table 1 first" was well placed.</p>
+<p><strong>Li et al. Table 1 itself prints one wrong accession.</strong> 2HEQ is listed as BMRB
+7155, which is a 14-residue peptide ("helix G (lys 124-137)"). The correct
+entry is 7175, B. subtilis YorP. 2HEQ is the only one of the nine absent from
+BMRB's <code>adit_nmr_matched_pdb_bmrb_entry_ids.csv</code>, which is why it was not
+caught. Using 7155 would have fit a 70-residue protein to a peptide's shifts.</p>
+<p><strong>What the small improvements mean.</strong> 2–9% is not a weak optimizer. 2RN7, the
+best of the nine at −9.0%, lands 0.02 ppm above the predictor-to-predictor RMSD
+of 1.504 ppm, i.e. essentially at the floor the residue-agnostic Cα predictor
+imposes. The ceiling, not the refinement, is what limits the set. §1.1's
+SPARTA+ upgrade is the thing that would move these numbers.</p>
+<p><strong>Earlier prior that did not hold up.</strong> This section used to predict that
+targets with &gt;1 ppm initial CSRMSD would be the better candidates, the
+Gaussian predictor having more gradient there. All eight new targets start
+above 1.25 ppm and all improve, but by less than 2KHD's helical-core subset
+does from 0.43 ppm. Initial CSRMSD did not predict the size of the gain.</p>
+<p><strong>Protocol.</strong> One configuration for all nine — <code>optax.clip_by_global_norm(1.0)</code>
++ <code>adamw(5e-4)</code>, 300 steps, weights 1.0/0.1/0.01, hidden 64, 3 layers, seeds
+(42, 0, 1, 2, 3). Nothing is tuned per target; per-target hyperparameters would
+let any "k of 9" be manufactured. Convergence is asserted per target, not
+assumed, so a target that merely ran out of steps cannot be recorded as
+"did not improve".</p>
+<p><strong>Data.</strong> <code>tests/scientific_benchmarks/data/README.md</code> records provenance for
+all nine, with a <code>fetch_targets.py</code> that regenerates them. Provenance for 2KHD
+and 2RN7 had never been recorded; the script reproduces both atom-for-atom
+(769 and 889 atoms, max deviation 0.0000 Å, every shift value identical),
+which is what licenses trusting it for the seven new targets.</p>
 <hr />
-<h4 id="22-whole-protein-csrmsd-not-just-subset">2.2 Whole-Protein CSRMSD (Not Just Subset)</h4>
-<p><strong>Current state:</strong>
-2KHD uses 17/108 residues; 2RN7 uses 91 residues (now corrected) but
-only those assigned in BMRB 11017.</p>
+<h4 id="22-whole-protein-csrmsd-not-just-subset-partly-done">2.2 Whole-Protein CSRMSD (Not Just Subset) — partly done</h4>
+<p><strong>Done:</strong> <code>test_nine_targets.py</code> uses the full BMRB Cα assignment for every
+target, all nine of them, excluding only the two chain termini, which have no
+φ/ψ pair and so cannot be scored at all.</p>
+<p><strong>Still outstanding:</strong> <code>test_2khd.py</code> continues to measure 17 of the 97 Cα
+shifts in BMRB 16238, covering residues 4–20. (The earlier note here said
+"17/108 residues"; 2KHD is 100 residues, and the 17 is a count of shifts, not
+of residues with data — 96 residues have usable shifts.)</p>
+<p><strong>Why it matters more than it looks.</strong> That subset is a well-ordered helical
+core, and restricting to it changes the headline number by an order of
+magnitude: 2KHD improves <strong>47.8% on residues 4–20 and 2.8% on the whole
+protein</strong>, same model, same refinement, same seeds. The subset figure is the
+one earlier releases published. It is kept and labelled rather than retracted,
+but it should not be read as the method's performance.</p>
 <p><strong>What to do:</strong>
-Use the full BMRB chemical shift assignment for each target, not just
-a curated subset. Report CSRMSD separately for:
-- Residues with experimental data (observed CSRMSD)
-- Secondary structure elements only
-- The full chain (predicted vs. expected using random-coil baseline)</p>
+- Decide whether <code>test_2khd.py</code> should move to the full assignment, which would
+  retire the −47.8% figure.
+- Report CSRMSD separately for secondary-structure elements and for the full
+  chain against the random-coil baseline, which remains undone for all nine.</p>
 <hr />
 <h4 id="23-statistical-significance-testing-done">2.3 Statistical Significance Testing ✅ Done</h4>
 <p><strong>What was done:</strong>
@@ -1974,10 +2086,18 @@ component with explicit references:</p>
 <hr />
 <h3 id="d3-benchmark-results-dashboard">D3. Benchmark Results Dashboard</h3>
 <p>Add <code>docs/benchmarks.md</code> as a living table of results:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>| Target | Fold | Residues | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>|--------|------|----------|------|----------------|--------------|---|-------|
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2KHD   | α/β  | 100      | 16238| 0.427 ppm      | 0.223 ± 0.000 ppm | −47.8% ± 0.1%, 5/5 seeds | n=5 |
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2RN7   | α/β  | 108      | 11017| 1.671 ppm      | 1.521 ± 0.004 ppm | −9.0% ± 0.2%, 5/5 seeds | n=5 |
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>| Target | Residues (shifts) | BMRB | Initial CSRMSD | Final CSRMSD | Δ | Seeds |
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>|--------|-------------------|------|----------------|--------------|---|-------|
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>| 2HEQ   | 70 (68)   | 7175 | 1.450 ppm | 1.379 ± 0.006 ppm | −4.9%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>| 2KBN   | 100 (98)  | 16051| 1.278 ppm | 1.190 ± 0.001 ppm | −6.9%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>| 2KHD   | 100 (96)  | 16238| 1.354 ppm | 1.317 ± 0.002 ppm | −2.8%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>| 2KIW   | 103 (101) | 16298| 1.826 ppm | 1.790 ± 0.010 ppm | −2.0%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>| 2KJR   | 85 (83)   | 16338| 1.267 ppm | 1.217 ± 0.003 ppm | −3.9%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>| 2KOB   | 100 (98)  | 16498| 2.034 ppm | 1.981 ± 0.004 ppm | −2.6%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>| 2KZV   | 83 (81)   | 17020| 1.563 ppm | 1.516 ± 0.003 ppm | −3.1%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>| 2MA6   | 58 (56)   | 19329| 1.953 ppm | 1.868 ± 0.004 ppm | −4.4%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>| 2RN7   | 108 (91)  | 11017| 1.671 ppm | 1.521 ± 0.004 ppm | −9.0%, 5/5 seeds | n=5 |
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>| 2KHD (4–20 subset) | 100 (17) | 16238| 0.427 ppm | 0.223 ± 0.000 ppm | −47.8%, 5/5 seeds | n=5 |
 </code></pre></div>
 <p>This forces honest tracking of which results are reproducible and
 which remain preliminary (n=1).</p>
@@ -2066,7 +2186,7 @@ easier to follow.</p>
 <td>Expand NESG to all 9 targets</td>
 <td>1–2 weeks</td>
 <td>Core credibility claim</td>
-<td>⬜ (2/9 done)</td>
+<td>✅ Done (§2.1, 9/9 improve)</td>
 </tr>
 <tr>
 <td>6</td>
@@ -2134,12 +2254,19 @@ easier to follow.</p>
 </tbody>
 </table>
 <blockquote>
-<p><strong>Next recommended step:</strong> §2.1 expansion to additional NESG targets
-(prioritise targets where the AlphaFold model has initial CSRMSD &gt; 1 ppm,
-where the Gaussian predictor has actionable gradient signal). With §1.3 and
-§2.3 done, the binding constraint on every published figure is that it rests
-on two targets: more seeds per target no longer adds anything, and more
-targets is what the success criterion in §2.1 needs.</p>
+<p><strong>Next recommended step:</strong> §1.1a, the SPARTA+ residue-specific predictor
+parity check (row 11), and then the predictor upgrade itself.</p>
+<p>With §2.1 done the sample is no longer the binding constraint: nine targets
+improve on every seed, so the direction of the effect is settled. What limits
+the result now is its <strong>size</strong>. The whole set improves by 2–9%, and 2RN7, the
+best of the nine, sits 0.02 ppm above the predictor-to-predictor RMSD — i.e.
+essentially on the floor the residue-agnostic Cα predictor imposes. No amount
+of optimizer work moves a number that is already at the ceiling of what the
+objective can see. Raising the ceiling is the next real step.</p>
+<p>Rows 7 and 8 (real MolProbity and PSVS runs) remain the strongest available
+external evidence and are each a few days' work: <code>ramachandran_penalty</code> is
+trained to minimise itself, so an improvement in it proves little, and
+<code>test_psvs_improvement.py</code> still runs on entirely synthetic data.</p>
 </blockquote>
 
 

@@ -951,6 +951,114 @@
 <li><strong>External quality</strong> — structural quality tracked via MolProbity, PSVS, and ANSURR (planned)</li>
 </ol>
 <p><strong>Current benchmark results²:</strong></p>
+<p>All nine blind NMR targets of Li et al. 2023, whole-protein, every Cα shift the
+BMRB entry holds. One protocol for all nine — same optimizer, learning rate,
+300 steps, loss weights, architecture and five seeds — so no target is tuned:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>NESG</th>
+<th>BMRB</th>
+<th>Residues (shifts)</th>
+<th>Initial CSRMSD</th>
+<th>Final CSRMSD (mean ± SD, n=5)</th>
+<th>Δ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2HEQ</td>
+<td>SR399</td>
+<td>7175³</td>
+<td>70 (68)</td>
+<td>1.450 ppm</td>
+<td>1.379 ± 0.006 ppm</td>
+<td>−4.9%</td>
+</tr>
+<tr>
+<td>2KBN</td>
+<td>MaR214A</td>
+<td>16051</td>
+<td>100 (98)</td>
+<td>1.278 ppm</td>
+<td>1.190 ± 0.001 ppm</td>
+<td>−6.9%</td>
+</tr>
+<tr>
+<td>2KHD</td>
+<td>VcR52</td>
+<td>16238</td>
+<td>100 (96)</td>
+<td>1.354 ppm</td>
+<td>1.317 ± 0.002 ppm</td>
+<td>−2.8%</td>
+</tr>
+<tr>
+<td>2KIW</td>
+<td>ShR105F</td>
+<td>16298</td>
+<td>103 (101)</td>
+<td>1.826 ppm</td>
+<td>1.790 ± 0.010 ppm</td>
+<td>−2.0%</td>
+</tr>
+<tr>
+<td>2KJR</td>
+<td>FR629A</td>
+<td>16338</td>
+<td>85 (83)</td>
+<td>1.267 ppm</td>
+<td>1.217 ± 0.003 ppm</td>
+<td>−3.9%</td>
+</tr>
+<tr>
+<td>2KOB</td>
+<td>QlR8A</td>
+<td>16498</td>
+<td>100 (98)</td>
+<td>2.034 ppm</td>
+<td>1.981 ± 0.004 ppm</td>
+<td>−2.6%</td>
+</tr>
+<tr>
+<td>2KZV</td>
+<td>CvR118A</td>
+<td>17020</td>
+<td>83 (81)</td>
+<td>1.563 ppm</td>
+<td>1.516 ± 0.003 ppm</td>
+<td>−3.1%</td>
+</tr>
+<tr>
+<td>2MA6</td>
+<td>HR8700A</td>
+<td>19329</td>
+<td>58 (56)</td>
+<td>1.953 ppm</td>
+<td>1.868 ± 0.004 ppm</td>
+<td>−4.4%</td>
+</tr>
+<tr>
+<td>2RN7</td>
+<td>SfR125</td>
+<td>11017</td>
+<td>108 (91)</td>
+<td>1.671 ppm</td>
+<td>1.521 ± 0.004 ppm</td>
+<td>−9.0%¹</td>
+</tr>
+</tbody>
+</table>
+<p><strong>9 of 9 targets improve, on every one of five seeds.</strong> Mean reduction
+−4.4% ± 2.3%. The roadmap's §2.1 criterion was ≥5 of 9.</p>
+<p>These are whole-protein figures over every available Cα shift, which is a
+stricter test than a subset of well-ordered residues. The shift count in
+brackets is every Cα shift in the BMRB entry bar those at the two chain
+termini, which have no φ/ψ pair and cannot be scored. Per-target data
+provenance is in <code>tests/scientific_benchmarks/data/README.md</code>.</p>
+<p><strong>The separate 2KHD helical-core benchmark</strong>, which <code>test_2khd.py</code> measures and
+which earlier versions of this page reported as the headline result:</p>
 <table>
 <thead>
 <tr>
@@ -964,30 +1072,36 @@
 </thead>
 <tbody>
 <tr>
-<td>2KHD (α-helical)</td>
+<td>2KHD, residues 4–20</td>
 <td>16238</td>
 <td>100 (17)</td>
 <td>0.427 ppm</td>
 <td>0.223 ± 0.000 ppm</td>
-<td>−47.8% ± 0.1%</td>
-</tr>
-<tr>
-<td>2RN7 (mixed α/β)</td>
-<td>11017</td>
-<td>108 (91)</td>
-<td>1.671 ppm</td>
-<td>1.521 ± 0.004 ppm</td>
-<td>−9.0% ± 0.2%¹</td>
+<td>−47.8% ± 0.1%⁴</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p>¹ 2RN7 improves, but only modestly: its CSRMSD is bounded below by the residue-agnostic
-CS predictor floor. The refined figure sits about 0.02 ppm above the predictor-to-predictor
-RMSD of 1.504 ppm, so nearly all of the residual is predictor error rather than structural
-error, and a residue-specific predictor is what would move it further.</p>
+<p>¹ 2RN7's −9.0% is the largest of the nine, and it is close to the ceiling rather than a
+weak result: its CSRMSD is bounded below by the residue-agnostic CS predictor floor, and
+the refined figure sits about 0.02 ppm above the predictor-to-predictor RMSD of 1.504 ppm.
+Nearly all of the residual is predictor error rather than structural error. This is the
+likely reason the whole set improves by only a few percent — a residue-specific predictor
+(SPARTA+, §1.1) is what would raise the ceiling, not more optimizer steps.</p>
+<p>³ Li et al. 2023 Table 1 prints BMRB <strong>7155</strong> for 2HEQ. That entry is a different
+molecule — a 14-residue peptide, "helix G (lys 124-137)". The correct accession is
+<strong>7175</strong> (B. subtilis YorP). 2HEQ is the one target of the nine missing from BMRB's
+own matched PDB/BMRB id mapping, which is how the error went unnoticed.</p>
+<p>⁴ <strong>−47.8% and −2.8% are the same protein and the same refinement</strong>, measured against
+different data. The −47.8% figure uses 17 of the 97 Cα shifts in BMRB 16238, covering
+residues 4–20 — a well-ordered helical core, which flatters the result. The other 80
+shifts were always in the deposition and are now used. On the whole protein 2KHD
+improves by 2.8%, in line with the other eight targets. The subset figure is kept
+because it is what <code>test_2khd.py</code> has always measured and what earlier releases
+published, not because it is the better measure of the method. See VALIDATION_ROADMAP §2.2.</p>
 <p>² Averaged over five seeds (42, 0, 1, 2, 3 — see <code>tests/scientific_benchmarks/seed_statistics.py</code>),
-200 steps for 2KHD and 300 for 2RN7, both run to a step-to-step change below 1e-3. <strong>Both
+200 steps for 2KHD's subset benchmark and 300 for the nine-target run, each
+run to a step-to-step change below 1e-3. <strong>Both
 targets improve on every seed</strong>, which at n=5 is the strongest result an exact one-sided
 signed-rank test can give (p = 0.03125, its floor); the one-sided t-test gives p &lt; 1e-5 for
 both. The spread across seeds is smaller than the ~0.5% run-to-run spread seen before these
